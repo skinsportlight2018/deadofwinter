@@ -300,6 +300,7 @@
     let db = null;
     let myUid = null;
     let isOnlineReady = false;
+    let onlineProvider = 'none'; // 'firebase' | 'p2p' | 'none'
     let isOfflineMode = false;
     let isInitializingFirebase = false;
     let isJoiningRoom = false;
@@ -309,6 +310,7 @@
     let roomData = null;
     let botTimer = null;
     let clockInterval = null;
+    let exposureAutoHideTimer = null;
     let lastExposureId = null;
     let lastDeathId = null;
     let lastBriefingGameId = null;
@@ -316,8 +318,15 @@
     let lastExileMissionShown = false;
     let gameOverDismissed = false;
     let lastEndedTurnKey = null;
+    let lastRoomStatus = null;
     let savedPlayerName = '';
     let customFirebaseConfigStr = '';
+
+    // Trạng thái PeerJS P2P (cho phép chơi Online trực tiếp trên GitHub Pages không cần Firebase)
+    let p2pPeer = null;
+    let p2pHostConns = new Map();
+    let p2pGuestConn = null;
+    let peerJsLoaded = false;
 
     const ui = {
       activeTab: 'board',
@@ -328,6 +337,16 @@
       rulesTab: 'quick',
       showAllPlayersGrid: true
     };
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key) || ''; } catch (_) { return ''; }
+    }
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch (_) {}
+    }
+    function safeStorageRemove(key) {
+      try { window.localStorage.removeItem(key); } catch (_) {}
+    }
 
     function deepClone(obj) {
       return JSON.parse(JSON.stringify(obj));
@@ -494,6 +513,9 @@
     // =========================================================================
     function parseFirebaseConfig() {
       try {
+        if (!customFirebaseConfigStr) {
+          customFirebaseConfigStr = safeStorageGet('dow_custom_fb_cfg');
+        }
         if (customFirebaseConfigStr) {
           const parsed = JSON.parse(customFirebaseConfigStr);
           if (parsed && parsed.apiKey && parsed.projectId) return parsed;
@@ -509,6 +531,119 @@
         }
       } catch (_) {}
       return null;
+    }
+
+    function loadScriptWithFallback(urls) {
+      return new Promise((resolve, reject) => {
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= urls.length) return reject(new Error('Không thể tải thư viện P2P'));
+          const s = document.createElement('script');
+          s.src = urls[idx++];
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => { s.remove(); tryNext(); };
+          document.head.appendChild(s);
+        };
+        tryNext();
+      });
+    }
+
+    async function initP2POnline() {
+      setConnStatus('connecting', 'Đang bật máy chủ P2P Online...');
+      try {
+        if (!peerJsLoaded && typeof window.Peer === 'undefined') {
+          await loadScriptWithFallback([
+            'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+          ]);
+        }
+        peerJsLoaded = typeof window.Peer !== 'undefined';
+        if (!peerJsLoaded) throw new Error('PeerJS unavailable');
+
+        let storedUid = safeStorageGet('dow_p2p_uid');
+        if (!storedUid) {
+          storedUid = 'p2p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          safeStorageSet('dow_p2p_uid', storedUid);
+        }
+        myUid = storedUid;
+        onlineProvider = 'p2p';
+        isOnlineReady = true;
+        if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online (P2P)');
+        render();
+        checkUrlRoomAutoJoin();
+      } catch (err) {
+        console.warn('Không thể bật P2P Online:', err);
+        onlineProvider = 'none';
+        isOnlineReady = false;
+        setConnStatus('error', 'Mất mạng — Dùng Offline');
+        render();
+      }
+    }
+
+    function cleanupP2P() {
+      try {
+        p2pHostConns.forEach(c => { try { c.close(); } catch (_) {} });
+        p2pHostConns.clear();
+        if (p2pGuestConn) { try { p2pGuestConn.close(); } catch (_) {} p2pGuestConn = null; }
+        if (p2pPeer) { try { p2pPeer.destroy(); } catch (_) {} p2pPeer = null; }
+      } catch (_) {}
+    }
+
+    function p2pIceConfig() {
+      return {
+        debug: 0,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      };
+    }
+
+    function p2pBroadcastState(state) {
+      const cleaned = sanitizeForFirestore(state);
+      p2pHostConns.forEach((conn, peerId) => {
+        if (conn && conn.open) {
+          try { conn.send({ type: 'state', roomData: cleaned }); } catch (_) {}
+        } else {
+          p2pHostConns.delete(peerId);
+        }
+      });
+    }
+
+    function applyIncomingRoomState(data) {
+      const prevStatus = lastRoomStatus;
+      roomData = data;
+      lastRoomStatus = data?.status || null;
+
+      // Tự động đóng modal kết thúc và reset cờ khi Chủ phòng đưa cả phòng quay lại Sảnh chờ
+      if (prevStatus === 'playing' && data?.status === 'lobby') {
+        resetPerGameUiFlags();
+        closeModal();
+        const expOv = document.getElementById('exposure-overlay');
+        if (expOv) expOv.classList.add('hidden');
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        showToast('🔄 Cả phòng đã quay lại Phòng chờ cho ván mới!', 'sky');
+      }
+
+      render();
+      handleReactiveEffects();
+      scheduleBotIfNeeded();
+    }
+
+    function resetPerGameUiFlags() {
+      gameOverDismissed = false;
+      lastExposureId = null;
+      lastDeathId = null;
+      lastBriefingGameId = null;
+      lastSummaryRound = 0;
+      lastExileMissionShown = false;
+      lastEndedTurnKey = null;
+      ui.activeTab = 'board';
+      ui.selectedDieIdx = 0;
+      if (exposureAutoHideTimer) { clearTimeout(exposureAutoHideTimer); exposureAutoHideTimer = null; }
     }
 
     function roomDocRef(code) {
@@ -535,14 +670,13 @@
       if (isInitializingFirebase) return;
       const cfg = parseFirebaseConfig();
       if (!cfg || !cfg.apiKey) {
-        isOnlineReady = false;
-        setConnStatus('error', 'Chưa có máy chủ Online (Dùng Offline)');
-        render();
+        // Không có Firebase (ví dụ chạy trên GitHub Pages) -> tự động bật Online P2P!
+        await initP2POnline();
         return;
       }
       isInitializingFirebase = true;
       isOnlineReady = false;
-      setConnStatus('connecting', 'Đang kết nối Online...');
+      setConnStatus('connecting', 'Đang kết nối Firebase...');
       try {
         if (unsubRoom) { unsubRoom(); unsubRoom = null; }
         if (forceReinit && getApps().length > 0) {
@@ -597,6 +731,7 @@
         onAuthStateChanged(auth, (user) => {
           if (user && user.uid) {
             myUid = user.uid;
+            onlineProvider = 'firebase';
             isOnlineReady = true;
             if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online');
             render();
@@ -605,20 +740,17 @@
 
         if (authedUser && authedUser.uid) {
           myUid = authedUser.uid;
+          onlineProvider = 'firebase';
           isOnlineReady = true;
           if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online');
           render();
           checkUrlRoomAutoJoin();
         } else {
-          isOnlineReady = false;
-          setConnStatus('error', 'Lỗi xác thực Firebase');
-          render();
+          await initP2POnline();
         }
       } catch (err) {
-        console.warn('Lỗi khởi tạo Firebase:', err?.code || err?.message || err);
-        isOnlineReady = false;
-        setConnStatus('error', 'Mất kết nối Online');
-        render();
+        console.warn('Lỗi khởi tạo Firebase, chuyển sang P2P Online:', err?.code || err?.message || err);
+        await initP2POnline();
       } finally {
         isInitializingFirebase = false;
       }
@@ -629,19 +761,27 @@
     }
 
     function openFirebaseConfigModal() {
+      const modeLabel = onlineProvider === 'firebase'
+        ? 'Firebase Firestore'
+        : onlineProvider === 'p2p'
+        ? 'Online P2P tự động (Không cần Firebase)'
+        : 'Chưa kết nối';
       showModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-display text-xl text-amber-300">⚙️ CẤU HÌNH FIREBASE RIÊNG</h3>
+            <h3 class="font-display text-xl text-amber-300">⚙️ CẤU HÌNH MÁY CHỦ ONLINE</h3>
             <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
           </div>
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-sky-300">
+            Trạng thái hiện tại: <b>${modeLabel}</b>
+          </div>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Dán đối tượng JSON <code>firebaseConfig</code> từ Firebase Console của bạn (đã bật <b>Anonymous Authentication</b> và <b>Firestore Database</b>). Để trống để dùng máy chủ mặc định.
+            Mặc định trên GitHub Pages game đã tự bật <b>Online P2P</b> (tạo mã phòng &amp; chia sẻ link chơi ngay). Nếu bạn muốn dùng <b>Firebase Firestore riêng</b>, dán JSON <code>firebaseConfig</code> bên dưới (được tự động lưu lại trên trình duyệt).
           </p>
           <textarea id="fb-cfg-input" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-sky-200 focus:outline-none focus:border-sky-500">${esc(customFirebaseConfigStr)}</textarea>
           <div class="flex gap-2">
-            <button onclick="saveCustomFirebaseConfig()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">💾 Lưu & Kết nối lại</button>
-            <button onclick="clearCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold text-xs">🗑️ Dùng mặc định</button>
+            <button onclick="saveCustomFirebaseConfig()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">💾 Lưu &amp; Kết nối lại</button>
+            <button onclick="clearCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold text-xs">🗑️ Dùng P2P mặc định</button>
           </div>
         </div>
       `);
@@ -660,6 +800,7 @@
           return;
         }
         customFirebaseConfigStr = JSON.stringify(parsed);
+        safeStorageSet('dow_custom_fb_cfg', customFirebaseConfigStr);
         closeModal();
         showToast('Đã lưu cấu hình Firebase! Đang kết nối...', 'emerald');
         initFirebase(true);
@@ -670,8 +811,9 @@
 
     function clearCustomFirebaseConfig() {
       customFirebaseConfigStr = '';
+      safeStorageRemove('dow_custom_fb_cfg');
       closeModal();
-      showToast('Đã khôi phục cấu hình mặc định.', 'sky');
+      showToast('Đã chuyển về kết nối Online P2P mặc định.', 'sky');
       initFirebase(true);
     }
 
@@ -696,11 +838,23 @@
     async function persistRoom(nextState) {
       const cleaned = sanitizeForFirestore(nextState);
       roomData = cleaned;
+      lastRoomStatus = cleaned?.status || null;
       render();
       handleReactiveEffects();
       scheduleBotIfNeeded();
 
-      if (isOfflineMode || !currentRoomCode || !db || !isOnlineReady) return;
+      if (isOfflineMode || !currentRoomCode || !isOnlineReady) return;
+
+      if (onlineProvider === 'p2p') {
+        if (cleaned.hostUid === myUid) {
+          p2pBroadcastState(cleaned);
+        } else if (p2pGuestConn && p2pGuestConn.open) {
+          try { p2pGuestConn.send({ type: 'sync', roomData: cleaned }); } catch (_) {}
+        }
+        return;
+      }
+
+      if (!db) return;
       try {
         await setDoc(roomDocRef(currentRoomCode), cleaned);
       } catch (err) {
@@ -716,13 +870,10 @@
 
     function subscribeRoom(code) {
       if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-      if (!db || isOfflineMode) return;
+      if (!db || isOfflineMode || onlineProvider !== 'firebase') return;
       unsubRoom = onSnapshot(roomDocRef(code), (snap) => {
         if (!snap.exists()) return;
-        roomData = snap.data();
-        render();
-        handleReactiveEffects();
-        scheduleBotIfNeeded();
+        applyIncomingRoomState(snap.data());
       }, (err) => {
         console.warn('Lỗi onSnapshot:', err?.code || err?.message);
         if (err?.code === 'permission-denied') {
@@ -742,6 +893,7 @@
       const val = (inp?.value || savedPlayerName || '').trim();
       const finalName = val || 'Người chơi 1';
       savedPlayerName = finalName;
+      safeStorageSet('dow_player_name', finalName);
       return finalName;
     }
 
@@ -780,18 +932,20 @@
 
     function startOfflineLobby() {
       const name = getMyDisplayName();
+      cleanupP2P();
       isOfflineMode = true;
-      gameOverDismissed = false;
+      resetPerGameUiFlags();
       myUid = myUid || 'local_player_1';
       currentRoomCode = 'OFFLINE';
       roomData = createBaseRoomObject('OFFLINE', myUid, name, true);
+      lastRoomStatus = 'lobby';
       setConnStatus('offline', 'Chế độ Offline (1 máy + Bot)');
       render();
       showToast('🤖 Đã mở Phòng chờ Offline! Bạn có thể thêm tới 10 người.', 'sky');
     }
 
     async function createOnlineRoom() {
-      if (!isOnlineReady || !myUid || !auth?.currentUser || !db) {
+      if (!isOnlineReady || !myUid) {
         return showToast('Chưa kết nối máy chủ Online! Hãy bấm Chơi Offline hoặc thử kết nối lại.', 'amber');
       }
       if (isJoiningRoom) return;
@@ -800,10 +954,91 @@
       const code = genRoomCode();
       const newRoom = sanitizeForFirestore(createBaseRoomObject(code, myUid, name, false));
       isOfflineMode = false;
-      gameOverDismissed = false;
+      resetPerGameUiFlags();
+
+      // Nhánh 1: Tạo phòng bằng P2P Online (PeerJS — chạy mượt trên GitHub Pages)
+      if (onlineProvider === 'p2p') {
+        try {
+          cleanupP2P();
+          await new Promise((resolve, reject) => {
+            const peer = new window.Peer('dow10p-' + code, p2pIceConfig());
+            const timer = setTimeout(() => reject(new Error('Hết thời gian kết nối máy chủ P2P')), 10000);
+            peer.on('open', () => {
+              clearTimeout(timer);
+              p2pPeer = peer;
+              peer.on('connection', (conn) => {
+                p2pHostConns.set(conn.peer, conn);
+                conn.on('data', (msg) => {
+                  if (!msg || !roomData) return;
+                  if (msg.type === 'join') {
+                    const exists = roomData.players.find(p => p.uid === msg.uid);
+                    if (!exists) {
+                      if (roomData.status !== 'lobby') {
+                        conn.send({ type: 'join_error', message: 'Phòng này đã bắt đầu ván chơi!' });
+                        return;
+                      }
+                      if (roomData.players.length >= 10) {
+                        conn.send({ type: 'join_error', message: 'Phòng đã đầy (tối đa 10 người)!' });
+                        return;
+                      }
+                      const next = deepClone(roomData);
+                      const usedColors = new Set(next.players.map(p => p.colorId));
+                      const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[next.players.length % 10];
+                      next.players.push({
+                        uid: msg.uid,
+                        name: (msg.name || 'Người chơi').slice(0, 18),
+                        colorId: freeColor.id,
+                        isBot: false
+                      });
+                      roomData = sanitizeForFirestore(next);
+                      render();
+                      showToast(`👋 ${msg.name || 'Người chơi'} đã tham gia phòng!`, 'emerald');
+                    }
+                    conn.send({ type: 'join_ok', roomData });
+                    p2pBroadcastState(roomData);
+                  } else if (msg.type === 'sync' && msg.roomData) {
+                    const synced = sanitizeForFirestore(msg.roomData);
+                    applyIncomingRoomState(synced);
+                    p2pBroadcastState(synced);
+                  }
+                });
+                conn.on('close', () => { p2pHostConns.delete(conn.peer); });
+              });
+              peer.on('error', (err) => {
+                console.warn('P2P Host error:', err?.type || err?.message);
+              });
+              resolve();
+            });
+            peer.on('error', (err) => {
+              clearTimeout(timer);
+              reject(err);
+            });
+          });
+          roomData = newRoom;
+          lastRoomStatus = 'lobby';
+          currentRoomCode = code;
+          setConnStatus('online', `Phòng P2P: ${code}`);
+          render();
+          showToast(`✅ Đã tạo phòng Online ${code}! Gửi mã hoặc link để bạn bè vào chơi.`, 'emerald');
+        } catch (err) {
+          console.warn('Lỗi tạo phòng P2P:', err);
+          cleanupP2P();
+          showToast('Không thể tạo phòng P2P (lỗi mạng). Hãy thử lại hoặc chơi Offline!', 'red');
+        } finally {
+          isJoiningRoom = false;
+        }
+        return;
+      }
+
+      // Nhánh 2: Tạo phòng bằng Firebase Firestore
+      if (!auth?.currentUser || !db) {
+        isJoiningRoom = false;
+        return showToast('Chưa xác thực Firebase!', 'amber');
+      }
       try {
         await setDoc(roomDocRef(code), newRoom);
         roomData = newRoom;
+        lastRoomStatus = 'lobby';
         currentRoomCode = code;
         render();
         subscribeRoom(code);
@@ -822,7 +1057,7 @@
     }
 
     async function joinOnlineRoom(forcedCode = null) {
-      if (!isOnlineReady || !myUid || !auth?.currentUser || !db) {
+      if (!isOnlineReady || !myUid) {
         return showToast('Chưa kết nối máy chủ Online!', 'amber');
       }
       if (isJoiningRoom) return;
@@ -830,6 +1065,71 @@
       if (code.length < 4) return showToast('Vui lòng nhập mã phòng hợp lệ!', 'amber');
       const name = getMyDisplayName();
       isJoiningRoom = true;
+
+      // Nhánh 1: Vào phòng bằng P2P Online (PeerJS)
+      if (onlineProvider === 'p2p') {
+        try {
+          cleanupP2P();
+          showToast(`Đang kết nối tới phòng ${code}...`, 'sky');
+          await new Promise((resolve, reject) => {
+            const peer = new window.Peer(undefined, p2pIceConfig());
+            const timer = setTimeout(() => reject(new Error('Không tìm thấy phòng hoặc Chủ phòng đã thoát!')), 10000);
+            peer.on('open', () => {
+              p2pPeer = peer;
+              const conn = peer.connect('dow10p-' + code, { reliable: true });
+              p2pGuestConn = conn;
+              conn.on('open', () => {
+                conn.send({ type: 'join', uid: myUid, name });
+              });
+              conn.on('data', (msg) => {
+                if (!msg) return;
+                if (msg.type === 'join_error') {
+                  clearTimeout(timer);
+                  reject(new Error(msg.message || 'Không thể vào phòng!'));
+                } else if (msg.type === 'join_ok' && msg.roomData) {
+                  clearTimeout(timer);
+                  isOfflineMode = false;
+                  resetPerGameUiFlags();
+                  currentRoomCode = code;
+                  setConnStatus('online', `Phòng P2P: ${code}`);
+                  applyIncomingRoomState(msg.roomData);
+                  resolve();
+                } else if (msg.type === 'state' && msg.roomData) {
+                  applyIncomingRoomState(msg.roomData);
+                }
+              });
+              conn.on('close', () => {
+                if (currentRoomCode === code) {
+                  showToast('⚠️ Đã mất kết nối với Chủ phòng!', 'red');
+                  setConnStatus('error', 'Mất kết nối Chủ phòng');
+                }
+              });
+              conn.on('error', (err) => {
+                clearTimeout(timer);
+                reject(err);
+              });
+            });
+            peer.on('error', (err) => {
+              clearTimeout(timer);
+              reject(err);
+            });
+          });
+          showToast(`✅ Đã tham gia phòng ${code}!`, 'emerald');
+        } catch (err) {
+          console.warn('Lỗi vào phòng P2P:', err);
+          cleanupP2P();
+          showToast(err?.message || `Không tìm thấy phòng ${code}!`, 'red');
+        } finally {
+          isJoiningRoom = false;
+        }
+        return;
+      }
+
+      // Nhánh 2: Vào phòng bằng Firebase Firestore
+      if (!auth?.currentUser || !db) {
+        isJoiningRoom = false;
+        return showToast('Chưa xác thực Firebase!', 'amber');
+      }
       try {
         const snap = await getDoc(roomDocRef(code));
         if (!snap.exists()) return showToast(`Không tìm thấy phòng ${code}!`, 'red');
@@ -844,8 +1144,9 @@
           await setDoc(roomDocRef(code), sanitizeForFirestore(data));
         }
         isOfflineMode = false;
-        gameOverDismissed = false;
+        resetPerGameUiFlags();
         roomData = data;
+        lastRoomStatus = data?.status || null;
         currentRoomCode = code;
         render();
         subscribeRoom(code);
@@ -881,21 +1182,22 @@
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      cleanupP2P();
       currentRoomCode = null;
       roomData = null;
+      lastRoomStatus = null;
       isOfflineMode = false;
       isJoiningRoom = false;
-      lastExposureId = null;
-      lastDeathId = null;
-      lastBriefingGameId = null;
-      lastSummaryRound = 0;
-      lastExileMissionShown = false;
-      lastEndedTurnKey = null;
+      resetPerGameUiFlags();
+      gameOverDismissed = true;
       closeModal();
       const expOv = document.getElementById('exposure-overlay');
       if (expOv) expOv.classList.add('hidden');
-      if (isOnlineReady) setConnStatus('online', 'Đã kết nối Online');
-      else setConnStatus('error', 'Chưa kết nối Online');
+      if (isOnlineReady) {
+        setConnStatus('online', onlineProvider === 'p2p' ? 'Đã kết nối Online (P2P)' : 'Đã kết nối Online');
+      } else {
+        setConnStatus('error', 'Chưa kết nối Online');
+      }
       try {
         if (window.location.search.includes('room=')) {
           window.history.replaceState({}, '', window.location.pathname);
@@ -904,14 +1206,73 @@
       render();
     }
 
+    function returnToLobby() {
+      if (!roomData) {
+        exitToMainMenu();
+        return;
+      }
+      if (!isOfflineMode && roomData.hostUid !== myUid) {
+        showToast('Chỉ Chủ phòng mới có thể đưa cả phòng quay lại Phòng chờ!', 'amber');
+        return;
+      }
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+      resetPerGameUiFlags();
+      closeModal();
+      const expOv = document.getElementById('exposure-overlay');
+      if (expOv) expOv.classList.add('hidden');
+
+      const next = deepClone(roomData);
+      next.status = 'lobby';
+      next.game = null;
+      next.chat = [];
+      next.players = next.players.map(p => ({
+        uid: p.uid,
+        name: p.name,
+        colorId: p.colorId,
+        isBot: !!p.isBot
+      }));
+      showToast('🔄 Đã quay lại Phòng chờ — sẵn sàng cho ván mới!', 'emerald');
+      persistRoom(next);
+    }
+
+    function openRenameInLobbyModal() {
+      const me = roomData?.players.find(p => p.uid === myUid);
+      if (!me) return;
+      showModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-xl text-sky-300">✏️ ĐỔI TÊN HIỂN THỊ</h3>
+            <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
+          </div>
+          <input id="lobby-rename-input" type="text" maxlength="18" value="${esc(me.name)}" onkeydown="if(event.key==='Enter') confirmRenameInLobby()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <button onclick="confirmRenameInLobby()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">💾 Lưu tên mới</button>
+        </div>
+      `);
+    }
+
+    function confirmRenameInLobby() {
+      if (!roomData || roomData.status !== 'lobby') return;
+      const newName = (document.getElementById('lobby-rename-input')?.value || '').trim().slice(0, 18);
+      if (!newName) return showToast('Tên không được để trống!', 'amber');
+      savedPlayerName = newName;
+      safeStorageSet('dow_player_name', newName);
+      const next = deepClone(roomData);
+      const me = next.players.find(p => p.uid === myUid);
+      if (me) me.name = newName;
+      closeModal();
+      persistRoom(next);
+    }
+
     function addBotToLobby() {
       if (!roomData || roomData.status !== 'lobby') return;
-      if (roomData.players.length >= 10) return showToast('Tối đa 10 người chơi!', 'amber');
-      const usedColors = new Set(roomData.players.map(p => p.colorId));
-      const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[roomData.players.length % 10];
-      const usedNames = new Set(roomData.players.map(p => p.name));
-      const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `Bot ${roomData.players.length + 1}`;
+      if (!isOfflineMode && roomData.hostUid !== myUid) return;
+      if (roomData.players.length >= 10) return showToast('Phòng đã đạt tối đa 10 người!', 'amber');
       const next = deepClone(roomData);
+      const usedColors = new Set(next.players.map(p => p.colorId));
+      const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[next.players.length % 10];
+      const usedNames = new Set(next.players.map(p => p.name));
+      const botName = BOT_NAMES.find(bn => !usedNames.has(bn)) || `Bot ${next.players.length + 1}`;
       next.players.push({
         uid: 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 999),
         name: botName,
@@ -923,6 +1284,7 @@
 
     function removePlayerFromLobby(uid) {
       if (!roomData || roomData.status !== 'lobby') return;
+      if (!isOfflineMode && roomData.hostUid !== myUid) return;
       if (uid === roomData.hostUid) return;
       const next = deepClone(roomData);
       next.players = next.players.filter(p => p.uid !== uid);
@@ -931,6 +1293,7 @@
 
     function setBetrayerSetting(val) {
       if (!roomData || roomData.status !== 'lobby') return;
+      if (!isOfflineMode && roomData.hostUid !== myUid) return;
       const next = deepClone(roomData);
       next.betrayerSetting = val;
       persistRoom(next);
@@ -938,98 +1301,17 @@
 
     function changeMyColor(colorId) {
       if (!roomData || roomData.status !== 'lobby') return;
-      const taken = roomData.players.some(p => p.colorId === colorId && p.uid !== myUid);
-      if (taken) return showToast('Màu này đã có người chọn!', 'amber');
+      if (roomData.players.some(p => p.colorId === colorId && p.uid !== myUid)) return;
       const next = deepClone(roomData);
       const me = next.players.find(p => p.uid === myUid);
-      if (me) me.colorId = colorId;
+      if (!me) return;
+      me.colorId = colorId;
       persistRoom(next);
     }
 
-    function makeItemCard(type, idx) {
-      const uid = 'card_' + type + '_' + idx + '_' + Math.floor(Math.random() * 99999);
-      if (type === 'food') return { id: uid, type: 'food', name: 'Đồ hộp dự trữ', desc: 'Dùng ngay: +1 Lương thực vào Kho (gỡ -1 Đói nếu đang âm, +1 Rác). Bỏ úp giải Khủng hoảng Lương thực.' };
-      if (type === 'med') return { id: uid, type: 'med', name: 'Hộp sơ cứu', desc: 'Dùng ngay: Chọn 1 nhân vật bất kỳ để chữa 1 Tê cóng hoặc 1 Vết thương (+1 Rác).' };
-      if (type === 'fuel') return { id: uid, type: 'fuel', name: 'Can xăng 5L', desc: 'Dùng khi Di chuyển để miễn lắc Xúc xắc Rủi ro, hoặc bỏ úp giải Khủng hoảng Nhiên liệu.' };
-      if (type === 'tool') return { id: uid, type: 'tool', name: 'Bộ dụng cụ sửa chữa', desc: 'Dùng ngay: Dọn nhanh 3 Rác tại Khu Trú Ẩn, hoặc bỏ úp giải Khủng hoảng Công cụ.' };
-      if (type === 'weapon') return { id: uid, type: 'weapon', name: 'Súng lục 9mm', desc: 'Dùng ngay: Tiêu diệt 1 Zombie ngay tại vị trí nhân vật đang đứng (miễn Rủi ro, +1 Rác).' };
-      if (type === 'gear') {
-        const g = GEAR_TEMPLATES[idx % GEAR_TEMPLATES.length];
-        return { id: uid, type: 'gear', gearKey: g.key, gearEmoji: g.emoji, name: g.name, desc: g.desc };
-      }
-      if (type === 'recruit') {
-        const kind = (idx % 3) + 1;
-        if (kind === 1) {
-          return { id: uid, type: 'recruit', recruitKind: 1, name: 'Cư dân mới (1 NV)', desc: 'Dùng ngay: Chiêu mộ 1 Nhân vật mới vào đội hình của bạn (+1 Rác).' };
-        }
-        if (kind === 2) {
-          return { id: uid, type: 'recruit', recruitKind: 2, name: 'Cư dân mới (1 NV + 1 Dân đen)', desc: 'Dùng ngay: Chiêu mộ 1 Nhân vật mới và thêm 1 Dân đen (không ai điều khiển) vào Khu Trú Ẩn (+1 Rác).' };
-        }
-        return { id: uid, type: 'recruit', recruitKind: 3, name: 'Cư dân mới (3 Cư dân)', desc: 'Dùng ngay: Chiêu mộ 1 Nhân vật mới và thêm 2 Dân đen (tổng 3 cư dân) vào Khu Trú Ẩn (+1 Rác).' };
-      }
-      return { id: uid, type: 'event', name: 'Đoàn kết sinh tồn', desc: 'Dùng ngay: Tăng +1 Tinh thần (Morale) cho Khu Trú Ẩn (+1 Rác).' };
-    }
-
-    function buildLocationDeck(locId) {
-      // Đúng 30 lá bài tại mỗi địa điểm, phân bổ theo 5 vật phẩm chính của khu vực
-      const recipes = {
-        police: [
-          'weapon','weapon','weapon','weapon','weapon','weapon','weapon',
-          'gear','gear','gear','gear','gear','gear',
-          'tool','tool','tool','tool','tool','tool',
-          'fuel','fuel','fuel','fuel','fuel',
-          'recruit','recruit','recruit','recruit',
-          'food','food'
-        ],
-        grocery: [
-          'food','food','food','food','food','food','food','food','food','food',
-          'med','med','med','med','med','med',
-          'tool','tool','tool','tool','tool',
-          'gear','gear','gear','gear','gear',
-          'event','event','event','event'
-        ],
-        school: [
-          'food','food','food','food','food','food','food',
-          'tool','tool','tool','tool','tool','tool',
-          'recruit','recruit','recruit','recruit','recruit','recruit',
-          'med','med','med','med','med','med',
-          'event','event','event','event','event'
-        ],
-        gas: [
-          'fuel','fuel','fuel','fuel','fuel','fuel','fuel','fuel','fuel','fuel',
-          'tool','tool','tool','tool','tool','tool',
-          'weapon','weapon','weapon','weapon','weapon',
-          'gear','gear','gear','gear','gear',
-          'food','food','food','food'
-        ],
-        hospital: [
-          'med','med','med','med','med','med','med','med','med','med',
-          'gear','gear','gear','gear','gear','gear',
-          'event','event','event','event','event',
-          'recruit','recruit','recruit','recruit','recruit',
-          'food','food','food','food'
-        ],
-        library: [
-          'event','event','event','event','event','event','event','event',
-          'gear','gear','gear','gear','gear','gear',
-          'tool','tool','tool','tool','tool','tool',
-          'recruit','recruit','recruit','recruit','recruit',
-          'med','med','med','med','med'
-        ]
-      };
-      const types = recipes[locId] || recipes.grocery;
-      return shuffle(types.map((t, i) => makeItemCard(t, i)));
-    }
-
-    function rollActionDice(aliveCount) {
-      const cnt = Math.max(1, aliveCount + 1);
-      const arr = [];
-      for (let i = 0; i < cnt; i++) {
-        arr.push({ val: randInt(1, 6), used: false });
-      }
-      return arr;
-    }
-
+    // =========================================================================
+    // 6. CÁC HÀM LÕI GAMEPLAY, TẠO BỘ BÀI 30 LÁ/KHU & KHỞI TẠO VÁN CHƠI
+    // =========================================================================
     function makeRuntimeSurvivor(tpl) {
       return {
         id: tpl.id,
@@ -1044,24 +1326,95 @@
         wounds: 0,
         frost: 0,
         dead: false,
+        gear: [],
         movedThisRound: false,
         usedSkillRound: 0,
-        usedRifleRound: 0,
-        gear: []
+        usedRifleRound: 0
       };
+    }
+
+    function rollActionDice(aliveCount) {
+      const count = Math.max(1, aliveCount + 1);
+      const arr = [];
+      for (let i = 0; i < count; i++) {
+        arr.push({ val: randInt(1, 6), used: false });
+      }
+      return arr;
+    }
+
+    let cardSeq = 1;
+    function makeCardByType(type, tag = '') {
+      const id = `card_${Date.now().toString(36)}_${cardSeq++}_${Math.floor(Math.random() * 999)}`;
+      if (type === 'food') {
+        return { id, type: 'food', name: 'Đồ hộp dự trữ', desc: '+1 Lương thực vào Kho (gỡ -1 Đói nếu đang âm, +1 Rác). Bỏ úp giải Khủng hoảng Lương thực.' };
+      }
+      if (type === 'med') {
+        return { id, type: 'med', name: 'Hộp sơ cứu', desc: 'Chữa 1 Tê cóng hoặc 1 Vết thương cho bất kỳ nhân vật nào (+1 Rác). Bỏ úp giải Khủng hoảng Thuốc.' };
+      }
+      if (type === 'fuel') {
+        return { id, type: 'fuel', name: 'Can xăng 5L', desc: 'Dùng khi Di chuyển để miễn lắc Xúc xắc Rủi ro (+1 Rác), hoặc bỏ úp giải Khủng hoảng Nhiên liệu.' };
+      }
+      if (type === 'tool') {
+        return { id, type: 'tool', name: 'Bộ dụng cụ sửa chữa', desc: 'Dùng ngay: Dọn nhanh 3 Rác tại Khu Trú Ẩn, hoặc bỏ úp giải Khủng hoảng Công cụ.' };
+      }
+      if (type === 'weapon') {
+        return { id, type: 'weapon', name: 'Súng lục 9mm', desc: 'Dùng ngay: Tiêu diệt 1 Zombie tại vị trí nhân vật đang đứng (miễn Rủi ro, +1 Rác).' };
+      }
+      if (type === 'gear') {
+        const g = GEAR_TEMPLATES[randInt(0, GEAR_TEMPLATES.length - 1)];
+        return { id, type: 'gear', name: g.name, desc: g.desc, gearKey: g.key, gearEmoji: g.emoji };
+      }
+      if (type === 'recruit') {
+        const rk = tag ? Number(tag) : randInt(1, 3);
+        if (rk === 1) {
+          return { id, type: 'recruit', recruitKind: 1, name: 'Cư dân mới (1 NV)', desc: 'Chiêu mộ ngay 1 Nhân vật điều khiển mới vào Khu Trú Ẩn (+1 Rác).' };
+        }
+        if (rk === 2) {
+          return { id, type: 'recruit', recruitKind: 2, name: 'Cư dân mới (1 NV + 1 Dân đen)', desc: 'Đón 1 Nhân vật điều khiển mới và 1 Dân đen (không ai điều khiển) vào Khu Trú Ẩn (+1 Rác).' };
+        }
+        return { id, type: 'recruit', recruitKind: 3, name: '3 Cư dân mới (1 NV + 2 Dân đen)', desc: 'Đón 1 Nhân vật điều khiển mới và 2 Dân đen vào Khu Trú Ẩn (+1 Rác).' };
+      }
+      return { id, type: 'event', name: 'Đoàn kết sinh tồn', desc: 'Dùng ngay: Tăng +1 Tinh thần (Morale) cho Khu Trú Ẩn (+1 Rác).' };
+    }
+
+    function buildLocationDeck(locId) {
+      // Đủ 30 lá bài mỗi khu vực với 5 nhóm vật phẩm chính đặc trưng
+      const distributions = {
+        police:   { weapon: 7, gear: 6, tool: 6, fuel: 5, recruit: 4, food: 2 },
+        grocery:  { food: 9, med: 6, tool: 5, gear: 4, event: 4, fuel: 2 },
+        school:   { food: 7, tool: 6, recruit: 6, med: 5, event: 4, gear: 2 },
+        gas:      { fuel: 9, tool: 6, weapon: 5, gear: 4, food: 4, event: 2 },
+        hospital: { med: 9, gear: 6, event: 5, recruit: 4, food: 4, tool: 2 },
+        library:  { event: 8, gear: 6, tool: 5, recruit: 5, med: 4, food: 2 }
+      };
+      const dist = distributions[locId] || distributions.grocery;
+      const cards = [];
+      let recCycle = 1;
+      Object.entries(dist).forEach(([type, count]) => {
+        for (let i = 0; i < count; i++) {
+          if (type === 'recruit') {
+            cards.push(makeCardByType('recruit', recCycle));
+            recCycle = (recCycle % 3) + 1;
+          } else {
+            cards.push(makeCardByType(type));
+          }
+        }
+      });
+      while (cards.length < 30) cards.push(makeCardByType('food'));
+      return shuffle(cards.slice(0, 30));
     }
 
     function computeNextTurnPair(players, startIdx) {
       const n = players.length;
-      const batchSize = n >= 5 ? 2 : 1;
-      const indices = [];
-      for (let step = 0; step < n && indices.length < batchSize; step++) {
-        const idx = (startIdx + step) % n;
-        if (!players[idx].hasActedThisRound) {
-          indices.push(idx);
+      const maxSimultaneous = n >= 5 ? 2 : 1;
+      const res = [];
+      for (let offset = 0; offset < n && res.length < maxSimultaneous; offset++) {
+        const idx = (startIdx + offset) % n;
+        if (!players[idx]?.hasActedThisRound) {
+          res.push(idx);
         }
       }
-      return indices;
+      return res;
     }
 
     function getActiveTurnIndices(room) {
@@ -1069,137 +1422,28 @@
       if (Array.isArray(room.game.activeTurnIndices) && room.game.activeTurnIndices.length > 0) {
         return room.game.activeTurnIndices;
       }
-      return [room.game.currentTurnIdx];
+      return [room.game.currentTurnIdx || 0];
     }
 
-    function startGame() {
-      if (!roomData || roomData.status !== 'lobby') return;
-      const n = roomData.players.length;
-      if (n < 2) return showToast('Cần tối thiểu 2 người chơi (bạn có thể thêm Bot)!', 'amber');
+    function isMyTurnNow() {
+      if (!roomData || roomData.status !== 'playing' || !roomData.game || roomData.game.winner) return false;
+      const myIdx = roomData.players.findIndex(p => p.uid === myUid);
+      if (myIdx < 0) return false;
+      const activeIndices = getActiveTurnIndices(roomData);
+      return activeIndices.includes(myIdx) && !roomData.players[myIdx].hasActedThisRound;
+    }
 
-      const numBetrayers = getBetrayerCount(n, roomData.betrayerSetting);
-      const roleIndices = shuffle(roomData.players.map((_, i) => i));
-      const betrayerSet = new Set(roleIndices.slice(0, numBetrayers));
-      const pool = shuffle(SURVIVOR_POOL);
-      let poolCursor = 0;
-
-      const starterTypes = ['food', 'med', 'fuel', 'tool', 'gear', 'weapon'];
-      const players = roomData.players.map((p, idx) => {
-        const s1 = makeRuntimeSurvivor(pool[poolCursor++]);
-        const s2 = makeRuntimeSurvivor(pool[poolCursor++]);
-        const hand = [];
-        for (let k = 0; k < 4; k++) {
-          hand.push(makeItemCard(starterTypes[(idx + k) % starterTypes.length], idx * 10 + k));
-        }
-        return {
-          uid: p.uid,
-          name: p.name,
-          colorId: p.colorId,
-          isBot: !!p.isBot,
-          role: betrayerSet.has(idx) ? 'betrayer' : 'survivor',
-          exiled: false,
-          exileMission: null,
-          exileKills: 0,
-          pendingExileMoves: [],
-          activeSearch: null,
-          hasActedThisRound: false,
-          survivors: [s1, s2],
-          dice: rollActionDice(2),
-          hand
-        };
-      });
-
-      const gates = [];
-      for (let i = 1; i <= 6; i++) {
-        gates.push({ id: i, zombies: i <= 3 ? 1 : 0, barricades: 0 });
+    function getSelectedDie(player) {
+      if (!player || !Array.isArray(player.dice)) return null;
+      if (player.dice[ui.selectedDieIdx] && !player.dice[ui.selectedDieIdx].used) {
+        return { idx: ui.selectedDieIdx, die: player.dice[ui.selectedDieIdx] };
       }
-
-      const locations = {};
-      LOC_DEFS.forEach(ld => {
-        locations[ld.id] = {
-          id: ld.id,
-          zombies: 1,
-          barricades: 0,
-          noise: 0,
-          deck: buildLocationDeck(ld.id)
-        };
-      });
-
-      const crisisDeck = shuffle(CRISIS_DECK);
-      const activeCrisis = crisisDeck[0];
-      const killTarget = n * 3 + 3;
-      const maxExiles = numBetrayers > 0 ? numBetrayers + 1 : 2;
-      const initActiveIndices = computeNextTurnPair(players, 0);
-
-      const next = deepClone(roomData);
-      next.status = 'playing';
-      next.players = players;
-      next.chat = [];
-      next.game = {
-        id: 'g_' + Date.now(),
-        round: 1,
-        maxRounds: 6,
-        morale: Math.min(8, 5 + Math.floor(n / 3)),
-        foodSupply: Math.max(3, Math.ceil(n * 0.8)),
-        waste: 0,
-        helpless: Math.max(1, Math.floor(n / 3)),
-        kills: 0,
-        killTarget,
-        firstPlayerIdx: 0,
-        currentTurnIdx: initActiveIndices[0] ?? 0,
-        activeTurnIndices: initActiveIndices,
-        turnStartedAt: Date.now(),
-        betrayerCount: numBetrayers,
-        survivorCount: n - numBetrayers,
-        maxExiles,
-        exileCount: 0,
-        wrongExileCount: 0,
-        gates,
-        locations,
-        remainingPool: pool.slice(poolCursor),
-        crisis: {
-          card: activeCrisis,
-          deckIdx: 0,
-          requiredCount: Math.max(2, Math.ceil(n * 0.6)),
-          contributions: []
-        },
-        vote: null,
-        exposureEvent: null,
-        deathEvent: null,
-        lastRoundSummary: null,
-        roundHistories: [],
-        logs: [
-          {
-            round: 1,
-            time: nowTimeStr(),
-            text: `❄️ Trận đấu bắt đầu với ${n} người (${n - numBetrayers} Dân • ${numBetrayers} Sói • Tối đa ${maxExiles} lần Trục xuất${n >= 5 ? ' • Đi lượt song song 2 người/lượt' : ''}). Mục tiêu: Diệt ${killTarget} Zombie trước hết 6 vòng!`,
-            colorHex: '#38bdf8'
-          }
-        ],
-        winner: null,
-        winReason: ''
-      };
-
-      gameOverDismissed = false;
-      lastBriefingGameId = null;
-      lastSummaryRound = 0;
-      lastExileMissionShown = false;
-      ui.activeTab = 'board';
-      ui.selectedDieIdx = 0;
-      persistRoom(next);
-    }
-
-    // =========================================================================
-    // 6. LOGIC TRỢ GIÚP GAMEPLAY, RỦI RO & HY SINH
-    // =========================================================================
-    function addLog(room, text, colorHex = '#94a3b8') {
-      if (!room?.game) return;
-      room.game.logs.push({
-        round: room.game.round,
-        time: nowTimeStr(),
-        text,
-        colorHex
-      });
+      const fallbackIdx = player.dice.findIndex(d => !d.used);
+      if (fallbackIdx >= 0) {
+        ui.selectedDieIdx = fallbackIdx;
+        return { idx: fallbackIdx, die: player.dice[fallbackIdx] };
+      }
+      return null;
     }
 
     function hasGear(surv, key) {
@@ -1221,8 +1465,8 @@
 
     function getAliveSurvivorsAt(room, locId) {
       const list = [];
-      room.players.forEach(p => {
-        p.survivors.forEach(s => {
+      (room?.players || []).forEach(p => {
+        (p.survivors || []).forEach(s => {
           if (!s.dead && s.loc === locId) list.push({ player: p, surv: s });
         });
       });
@@ -1230,29 +1474,188 @@
     }
 
     function getColonyOccupancy(room) {
-      return getAliveSurvivorsAt(room, 'colony').length + (room.game?.helpless || 0);
+      return getAliveSurvivorsAt(room, 'colony').length + (room?.game?.helpless || 0);
     }
 
-    function isMyTurnNow() {
-      if (!roomData || roomData.status !== 'playing' || !roomData.game || roomData.game.winner) return false;
-      const activeIndices = getActiveTurnIndices(roomData);
-      return activeIndices.some(idx => {
-        const pl = roomData.players[idx];
-        return pl && pl.uid === myUid && !pl.hasActedThisRound;
+    function addLog(room, text, colorHex = '#38bdf8') {
+      if (!room?.game) return;
+      if (!Array.isArray(room.game.logs)) room.game.logs = [];
+      room.game.logs.push({
+        round: room.game.round || 1,
+        time: nowTimeStr(),
+        text,
+        colorHex
       });
     }
 
-    function getSelectedDie(player) {
-      if (!player || !Array.isArray(player.dice)) return null;
-      if (player.dice[ui.selectedDieIdx] && !player.dice[ui.selectedDieIdx].used) {
-        return { idx: ui.selectedDieIdx, die: player.dice[ui.selectedDieIdx] };
+    function startGame() {
+      if (!roomData || roomData.status !== 'lobby') return;
+      if (!isOfflineMode && roomData.hostUid !== myUid) return;
+      const n = roomData.players.length;
+      if (n < 2) return showToast('Cần ít nhất 2 người chơi để bắt đầu!', 'amber');
+
+      resetPerGameUiFlags();
+      const next = deepClone(roomData);
+      const pool = shuffle(SURVIVOR_POOL);
+      const numBetrayers = getBetrayerCount(n, next.betrayerSetting);
+      const roleArr = [];
+      for (let i = 0; i < numBetrayers; i++) roleArr.push('betrayer');
+      while (roleArr.length < n) roleArr.push('survivor');
+      const shuffledRoles = shuffle(roleArr);
+
+      const starterTypes = ['food', 'med', 'fuel', 'tool', 'weapon', 'gear'];
+      next.players = next.players.map((p, idx) => {
+        const s1 = makeRuntimeSurvivor(pool.shift());
+        const s2 = makeRuntimeSurvivor(pool.shift());
+        const hand = [
+          makeCardByType('food'),
+          makeCardByType(starterTypes[(idx + 1) % starterTypes.length]),
+          makeCardByType(starterTypes[(idx + 2) % starterTypes.length]),
+          makeCardByType(starterTypes[(idx + 4) % starterTypes.length])
+        ];
+        return {
+          uid: p.uid,
+          name: p.name,
+          colorId: p.colorId,
+          isBot: !!p.isBot,
+          role: shuffledRoles[idx],
+          exiled: false,
+          exileMission: null,
+          exileKills: 0,
+          pendingExileMoves: [],
+          hasActedThisRound: false,
+          activeSearch: null,
+          survivors: [s1, s2],
+          hand,
+          dice: rollActionDice(2)
+        };
+      });
+
+      const gates = [];
+      for (let i = 1; i <= 6; i++) {
+        gates.push({ id: i, zombies: i <= Math.min(4, Math.ceil(n / 2) + 1) ? 1 : 0, barricades: 0 });
       }
-      const firstIdx = player.dice.findIndex(d => !d.used);
-      if (firstIdx >= 0) {
-        ui.selectedDieIdx = firstIdx;
-        return { idx: firstIdx, die: player.dice[firstIdx] };
+
+      const locations = {};
+      LOC_DEFS.forEach(ld => {
+        locations[ld.id] = {
+          zombies: 1,
+          barricades: 0,
+          noise: 0,
+          deck: buildLocationDeck(ld.id)
+        };
+      });
+
+      const crIdx = randInt(0, CRISIS_DECK.length - 1);
+      const activePair = computeNextTurnPair(next.players, 0);
+      const maxExiles = numBetrayers > 0 ? numBetrayers + 1 : 2;
+
+      next.status = 'playing';
+      next.chat = [];
+      next.game = {
+        id: 'g_' + Date.now(),
+        round: 1,
+        maxRounds: 6,
+        morale: Math.min(8, 4 + Math.floor(n / 2)),
+        foodSupply: n + 2,
+        waste: 0,
+        helpless: 1,
+        kills: 0,
+        killTarget: n * 3 + 3,
+        survivorCount: n - numBetrayers,
+        betrayerCount: numBetrayers,
+        exileCount: 0,
+        wrongExileCount: 0,
+        maxExiles,
+        firstPlayerIdx: 0,
+        currentTurnIdx: activePair[0] ?? 0,
+        activeTurnIndices: activePair,
+        turnStartedAt: Date.now(),
+        gates,
+        locations,
+        remainingPool: pool,
+        crisis: {
+          card: CRISIS_DECK[crIdx],
+          deckIdx: crIdx,
+          requiredCount: Math.max(2, Math.ceil(n * 0.6)),
+          contributions: []
+        },
+        vote: null,
+        exposureEvent: null,
+        deathEvent: null,
+        lastRoundSummary: null,
+        roundHistories: [],
+        logs: [],
+        winner: null,
+        winReason: ''
+      };
+
+      addLog(next, `❄️ Ván sinh tồn bắt đầu với ${n} người chơi (${n - numBetrayers} Dân, ${numBetrayers} Sói). Mục tiêu: diệt ${next.game.killTarget} Zombie!`, '#38bdf8');
+      if (n >= 5) {
+        addLog(next, `⚡ Chế độ đi lượt song song kích hoạt (≥5 người): 2 người đi cùng lúc mỗi lượt!`, '#a855f7');
       }
-      return null;
+      persistRoom(next);
+    }
+
+    // =========================================================================
+    // 7. HY SINH, XÚC XẮC RỦI RO, KIỂM TRA THẮNG THUA & HÀNH ĐỘNG NHÂN VẬT
+    // =========================================================================
+    function evaluateExileMission(p, room) {
+      const m = p?.exileMission;
+      if (!m) return false;
+      const aliveCount = (p.survivors || []).filter(s => !s.dead).length;
+      if (m.id === 'ex_s1') return aliveCount >= 1 && (p.hand || []).length >= 4;
+      if (m.id === 'ex_s2') return aliveCount >= 1 && (p.exileKills || 0) >= 2;
+      if (m.id === 'ex_s3') return aliveCount >= 1 && (p.survivors || []).some(s => !s.dead && (s.gear || []).length > 0);
+      if (m.id === 'ex_b1') return room.game.morale <= 0;
+      if (m.id === 'ex_b2') return room.game.winner !== 'survivor' && aliveCount >= 1;
+      return false;
+    }
+
+    function computeEndGameResults(room) {
+      const g = room.game;
+      const civilianWinners = [];
+      const betrayerWinners = [];
+      const losers = [];
+
+      room.players.forEach(p => {
+        if (p.role === 'betrayer') {
+          const won = p.exiled ? evaluateExileMission(p, room) : (g.morale <= 0 || g.winner === 'betrayer');
+          if (won) betrayerWinners.push(p);
+          else losers.push(p);
+        } else {
+          const won = p.exiled ? evaluateExileMission(p, room) : (g.winner === 'survivor' && g.morale > 0);
+          if (won) civilianWinners.push(p);
+          else losers.push(p);
+        }
+      });
+
+      const zombieWin = civilianWinners.length === 0 && betrayerWinners.length === 0;
+      return { civilianWinners, betrayerWinners, losers, zombieWin };
+    }
+
+    function checkGameOverConditions(room) {
+      const g = room.game;
+      if (!g || g.winner) return;
+
+      if (g.morale <= 0) {
+        const hasBetrayer = room.players.some(p => p.role === 'betrayer');
+        g.winner = hasBetrayer ? 'betrayer' : 'zombie';
+        g.winReason = 'Tinh thần (Morale) Khu Trú Ẩn đã tụt về 0!';
+        addLog(room, `☠️ KẾT THÚC: ${g.winReason}`, '#ef4444');
+        return;
+      }
+      if (g.kills >= g.killTarget) {
+        g.winner = 'survivor';
+        g.winReason = `Cả nhóm đã thanh trừng đủ ${g.kills}/${g.killTarget} Zombie và giữ vững Khu Trú Ẩn!`;
+        addLog(room, `🏆 CHIẾN THẮNG: ${g.winReason}`, '#10b981');
+        return;
+      }
+      if (g.round > g.maxRounds) {
+        g.winner = 'zombie';
+        g.winReason = `Đã hết ${g.maxRounds} vòng nhưng chưa tiêu diệt đủ ${g.killTarget} Zombie (${g.kills}/${g.killTarget})!`;
+        addLog(room, `🧟 HẾT GIỜ: ${g.winReason}`, '#ef4444');
+      }
     }
 
     function killSurvivor(room, player, surv, cause) {
@@ -1266,170 +1669,117 @@
         cause
       };
       addLog(room, `💀 ${surv.name} (${player.name}) đã HY SINH vì ${cause}! (-1 Morale)`, '#ef4444');
+
+      // Chuẩn luật gốc: Nếu người chơi không còn nhân vật nào sống, tự động chiêu mộ 1 nhân vật thay thế để tiếp tục chơi
+      const stillAlive = player.survivors.some(s => !s.dead);
+      if (!stillAlive && room.game.morale > 0 && Array.isArray(room.game.remainingPool) && room.game.remainingPool.length > 0) {
+        const repTpl = room.game.remainingPool.shift();
+        const repSurv = makeRuntimeSurvivor(repTpl);
+        if (player.exiled) {
+          const openLoc = LOC_DEFS.find(ld => getAliveSurvivorsAt(room, ld.id).length < getLocCaps(ld.id, room.players.length).maxSurv) || LOC_DEFS[0];
+          repSurv.loc = openLoc.id;
+        }
+        player.survivors.push(repSurv);
+        addLog(room, `🆕 ${player.name} mất toàn bộ nhân vật nên đón ngay nhân vật tiếp viện: ${repSurv.name} (${repSurv.role})!`, '#38bdf8');
+      }
+
       checkGameOverConditions(room);
     }
 
-    function applyExposureRoll(room, player, surv, actionLabel, isAttack = false) {
-      // Xúc xắc 12 mặt chuẩn Dead of Winter: 1-6 An toàn, 7-9 Vết thương, 10-11 Tê cóng, 12 Bị cắn
+    function applyExposureRoll(room, player, surv, actionLabel, showPublic = true) {
       const roll = randInt(1, 12);
       let outcome = 'safe';
-      let label = 'An toàn (Không sao)';
-      let detail = `${surv.name} vượt qua an toàn!`;
+      let label = 'AN TOÀN!';
+      let detail = `${surv.name} vượt qua băng giá mà không hề hấn gì.`;
 
-      if (roll <= 6) {
-        outcome = 'safe';
-      } else if (roll <= 9) {
-        outcome = 'wound';
+      if (roll >= 7 && roll <= 9) {
         surv.wounds += 1;
-        label = '🩸 Vết thương (+1)';
-        detail = `${surv.name} bị thương! (Hiện tại: ${surv.wounds} Vết thương, ${surv.frost} Tê cóng)`;
-      } else if (roll <= 11) {
+        outcome = 'wound';
+        label = '+1 VẾT THƯƠNG (🩸)';
+        detail = `${surv.name} bị trầy xước/chấn thương (${surv.wounds} Vết thương, ${surv.frost} Tê cóng).`;
+        addLog(room, `🩸 ${surv.name} (${player.name}) dính +1 Vết thương khi ${actionLabel}!`, '#f43f5e');
+        if ((surv.wounds + surv.frost) >= 3) {
+          detail += ' Đủ 3 thương tích — HY SINH!';
+          killSurvivor(room, player, surv, 'đủ 3 Vết thương / Tê cóng');
+        }
+      } else if (roll === 10 || roll === 11) {
         if (hasGear(surv, 'coat') || surv.skillKey === 'cold_immune') {
           outcome = 'protected';
-          label = '🛡️ Chặn Tê cóng';
-          detail = `${surv.name} được Áo khoác/Kỹ năng bảo vệ khỏi Tê cóng!`;
+          label = 'MIỄN TÊ CÓNG (🧥)';
+          detail = `${surv.name} được Áo khoác cực hàn / Kỹ năng bảo vệ khỏi Tê cóng!`;
+          addLog(room, `🛡️ ${surv.name} (${player.name}) chặn thành công Tê cóng khi ${actionLabel}.`, '#10b981');
         } else {
-          outcome = 'frost';
           surv.frost += 1;
-          label = '🥶 Tê cóng (+1)';
-          detail = `${surv.name} bị Tê cóng! (Hiện tại: ${surv.wounds} Vết thương, ${surv.frost} Tê cóng)`;
+          outcome = 'frost';
+          label = '+1 TÊ CÓNG (🥶)';
+          detail = `${surv.name} bị tê cóng trong bão tuyết (${surv.wounds} Vết thương, ${surv.frost} Tê cóng).`;
+          addLog(room, `🥶 ${surv.name} (${player.name}) bị +1 Tê cóng khi ${actionLabel}!`, '#38bdf8');
+          if ((surv.wounds + surv.frost) >= 3) {
+            detail += ' Đủ 3 thương tích — HY SINH!';
+            killSurvivor(room, player, surv, 'đủ 3 Vết thương / Tê cóng');
+          }
         }
-      } else {
+      } else if (roll === 12) {
         outcome = 'bite';
-        label = '☠️ BỊ ZOMBIE CẮN!';
-        detail = `${surv.name} bị cắn chí mạng và hy sinh ngay lập tức!`;
+        label = 'BỊ ZOMBIE CẮN (☠️)';
+        detail = `${surv.name} bị cắn chí mạng và hy sinh ngay lập tức! (-1 Morale)`;
+        killSurvivor(room, player, surv, `bị Zombie cắn khi ${actionLabel}`);
+      } else {
+        addLog(room, `🎲 ${surv.name} (${player.name}) tung Xúc xắc Rủi ro (${roll}/12): An toàn!`, '#10b981');
       }
 
-      room.game.exposureEvent = {
-        id: 'exp_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-        playerName: player.name,
-        playerColor: getColor(player.colorId).hex,
-        charName: surv.name,
-        actionLabel,
-        isAttack,
-        roll,
-        outcome,
-        label,
-        detail
-      };
-
-      addLog(room, `🎲 Xúc xắc Rủi ro (${surv.name} • ${actionLabel}): Mặt ${roll}/12 → ${label}.`, outcome === 'safe' || outcome === 'protected' ? '#38bdf8' : '#f43f5e');
-
-      if (outcome === 'bite') {
-        killSurvivor(room, player, surv, 'Bị Zombie cắn (Xúc xắc Rủi ro)');
-      } else if ((surv.wounds + surv.frost) >= 3) {
-        killSurvivor(room, player, surv, 'Chịu đủ 3 Vết thương / Tê cóng');
+      if (showPublic) {
+        room.game.exposureEvent = {
+          id: 'exp_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          charName: surv.name,
+          playerName: player.name,
+          actionLabel,
+          roll,
+          outcome,
+          label,
+          detail
+        };
       }
     }
 
-    function evaluateExileMission(player, room) {
-      if (!player.exiled || !player.exileMission) return null;
-      const aliveCount = player.survivors.filter(s => !s.dead).length;
-      const id = player.exileMission.id;
-      if (id === 'ex_s1') return aliveCount > 0 && player.hand.length >= 4;
-      if (id === 'ex_s2') return aliveCount > 0 && (player.exileKills || 0) >= 2;
-      if (id === 'ex_s3') return aliveCount > 0 && player.survivors.some(s => !s.dead && s.gear.length > 0);
-      if (id === 'ex_b1') return room.game.morale <= 0;
-      if (id === 'ex_b2') return room.game.winner !== 'survivor' && aliveCount > 0;
-      return false;
-    }
-
-    function computeEndGameResults(room) {
-      const g = room.game;
-      const civilianWinners = [];
-      const betrayerWinners = [];
-      const losers = [];
-
-      room.players.forEach(p => {
-        const aliveCount = p.survivors.filter(s => !s.dead).length;
-        if (p.role === 'betrayer') {
-          let won = false;
-          if (p.exiled) {
-            won = !!evaluateExileMission(p, room);
-          } else {
-            won = g.winner !== 'survivor' && g.morale <= 0;
-          }
-          if (won) betrayerWinners.push(p);
-          else losers.push(p);
-        } else {
-          let won = false;
-          if (p.exiled) {
-            won = !!evaluateExileMission(p, room);
-          } else {
-            won = g.winner === 'survivor' && aliveCount > 0;
-          }
-          if (won) civilianWinners.push(p);
-          else losers.push(p);
-        }
-      });
-
-      const zombieWin = civilianWinners.length === 0 && betrayerWinners.length === 0;
-      return { civilianWinners, betrayerWinners, losers, zombieWin };
-    }
-
-    function checkGameOverConditions(room) {
-      const g = room.game;
-      if (!g || g.winner) return;
-      if (g.morale <= 0) {
-        g.morale = 0;
-        const hasActiveWolf = room.players.some(p => p.role === 'betrayer' && (!p.exiled || evaluateExileMission(p, room)));
-        g.winner = hasActiveWolf ? 'betrayer' : 'zombie';
-        g.winReason = 'Tinh thần (Morale) Khu Trú Ẩn đã tụt về 0!';
-        addLog(room, hasActiveWolf ? '☠️ KẾT THÚC: Morale tụt về 0 — Kẻ Phản Bội chiến thắng!' : '🧟 KẾT THÚC: Morale tụt về 0 — Bầy Zombie chiến thắng!', '#ef4444');
-        return;
-      }
-      if (g.kills >= g.killTarget) {
-        g.winner = 'survivor';
-        g.winReason = `Đã tiêu diệt đủ ${g.kills}/${g.killTarget} Zombie và giữ vững Tinh thần (${g.morale})!`;
-        addLog(room, `🏆 CHIẾN THẮNG! Phe Người Sống Sót đã tiêu diệt đủ ${g.kills}/${g.killTarget} Zombie!`, '#10b981');
-        return;
-      }
-      if (g.round > g.maxRounds) {
-        g.winner = 'zombie';
-        g.winReason = `Hết ${g.maxRounds} vòng nhưng chưa tiêu diệt đủ ${g.killTarget} Zombie (${g.kills}/${g.killTarget})!`;
-        addLog(room, '🧟 HẾT GIỜ! Không kịp hoàn thành Mục tiêu Chính — Bầy Zombie tràn ngập thành phố!', '#ef4444');
-      }
-    }
-
-    // =========================================================================
-    // 7. HÀNH ĐỘNG NHÂN VẬT (DI CHUYỂN, TẤN CÔNG, RÀO CHẮN, TÌM KIẾM, DỌN RÁC)
-    // =========================================================================
     function openMoveModal(survId) {
       if (!isMyTurnNow()) return showToast('Chưa đến lượt của bạn!', 'amber');
       const me = roomData.players.find(p => p.uid === myUid);
       const surv = me?.survivors.find(s => s.id === survId && !s.dead);
       if (!surv) return;
-      if (surv.movedThisRound) return showToast(`${surv.name} đã di chuyển 1 lần trong lượt này rồi!`, 'amber');
+      if (surv.movedThisRound) return showToast(`${surv.name} đã Di chuyển 1 lần trong lượt này rồi!`, 'amber');
 
       const n = roomData.players.length;
       const sc = getScaleConfig(n);
-      const fuelCount = me.hand.filter(c => c.type === 'fuel').length;
-      const targets = [];
+      const hasFuel = me.hand.some(c => c.type === 'fuel');
+      const destinations = [];
 
       if (!me.exiled && surv.loc !== 'colony') {
-        targets.push({
+        const occ = getColonyOccupancy(roomData);
+        destinations.push({
           id: 'colony',
-          name: '🏰 Khu Trú Ẩn (Colony)',
-          occ: getColonyOccupancy(roomData),
+          label: '🏰 Khu Trú Ẩn (Colony)',
+          occ,
           cap: sc.colonyCap,
-          free: hasGear(surv, 'boots') || surv.skillKey === 'safe_all_move'
+          zombies: roomData.game.gates.reduce((a, b) => a + b.zombies, 0),
+          full: occ >= sc.colonyCap
         });
       }
-
       LOC_DEFS.forEach(ld => {
         if (ld.id === surv.loc) return;
-        const free = hasGear(surv, 'boots') ||
-          surv.skillKey === 'safe_all_move' ||
-          (surv.skillKey === 'safe_move' && ld.id === 'hospital') ||
-          (surv.skillKey === 'gas_move' && ld.id === 'gas');
-        targets.push({
+        const occ = getAliveSurvivorsAt(roomData, ld.id).length;
+        const cap = getLocCaps(ld.id, n).maxSurv;
+        destinations.push({
           id: ld.id,
-          name: `${ld.emoji} ${ld.name}`,
-          occ: getAliveSurvivorsAt(roomData, ld.id).length,
-          cap: getLocCaps(ld.id, n).maxSurv,
-          free
+          label: `${ld.emoji} ${ld.name}`,
+          occ,
+          cap,
+          zombies: roomData.game.locations[ld.id].zombies,
+          full: occ >= cap
         });
       });
+
+      const isAlwaysSafe = hasGear(surv, 'boots') || surv.skillKey === 'safe_all_move';
 
       showModal(`
         <div class="space-y-3">
@@ -1438,26 +1788,24 @@
             <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
           </div>
           <p class="text-xs text-slate-300">
-            Mỗi nhân vật chỉ được di chuyển <b>1 lần/lượt</b>. Bạn đang có <b class="text-amber-300">${fuelCount} ⛽ Can xăng</b> (dùng Xăng sẽ miễn lắc Xúc xắc Rủi ro).
+            Mỗi nhân vật chỉ được di chuyển <b>1 lần/lượt</b>. ${isAlwaysSafe ? '<span class="text-emerald-300 font-bold">✨ Nhân vật này miễn Xúc xắc Rủi ro khi di chuyển!</span>' : 'Di chuyển thường sẽ tung Xúc xắc Rủi ro 12 mặt (dùng ⛽ Can xăng sẽ miễn lắc xúc xắc).'}
           </p>
           <div class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
-            ${targets.map(t => {
-              const full = t.occ >= t.cap;
+            ${destinations.map(d => {
+              const freeHere = isAlwaysSafe || (surv.skillKey === 'gas_move' && d.id === 'gas') || (surv.skillKey === 'safe_move' && d.id === 'hospital');
               return `
-                <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+                <div class="p-3 rounded-xl border ${d.full ? 'bg-slate-900/40 border-slate-800 opacity-50' : 'bg-slate-900 border-slate-700'} flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div class="font-bold text-sm text-white">${esc(t.name)}</div>
-                    <div class="text-[11px] text-slate-400">
-                      Sức chứa: ${t.occ}/${t.cap} ${t.free ? '• <span class="text-emerald-300 font-bold">🛡️ Miễn Rủi ro</span>' : '• <span class="text-rose-300">🎲 Lắc Rủi ro</span>'}
-                    </div>
+                    <div class="font-bold text-sm text-white">${esc(d.label)}</div>
+                    <div class="text-xs text-slate-400">👥 ${d.occ}/${d.cap} • 🧟 ${d.zombies} ${freeHere ? '• <span class="text-emerald-300 font-semibold">Miễn Rủi ro</span>' : ''}</div>
                   </div>
                   <div class="flex gap-1.5">
-                    <button ${full ? 'disabled' : `onclick="confirmMove('${surv.id}','${t.id}',false)"`} class="px-3 py-1.5 rounded-lg text-xs font-bold ${full ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-700 hover:bg-sky-600 text-white'}">
-                      ${t.free ? '🛡️ Đi an toàn' : '🏃 Đi thường'}
+                    <button ${d.full ? 'disabled' : `onclick="confirmMove('${surv.id}','${d.id}', false)"`} class="px-3 py-1.5 rounded-lg text-xs font-bold ${d.full ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-500 text-white'}">
+                      ${d.full ? 'Đầy chỗ' : (freeHere ? '🏃 Đi an toàn' : '🎲 Đi thường')}
                     </button>
-                    ${!t.free && fuelCount > 0 && !full ? `
-                      <button onclick="confirmMove('${surv.id}','${t.id}',true)" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
-                        ⛽ Đi bằng Xăng
+                    ${!d.full && !freeHere && hasFuel ? `
+                      <button onclick="confirmMove('${surv.id}','${d.id}', true)" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">
+                        ⛽ Dùng Xăng (Miễn lắc)
                       </button>
                     ` : ''}
                   </div>
@@ -1469,46 +1817,51 @@
       `);
     }
 
-    function confirmMove(survId, destId, useFuel) {
+    function confirmMove(survId, destId, useFuel = false) {
       if (!isMyTurnNow()) return;
       const next = deepClone(roomData);
       const me = next.players.find(p => p.uid === myUid);
       const surv = me?.survivors.find(s => s.id === survId && !s.dead);
-      if (!surv) return;
-      if (surv.movedThisRound) return showToast(`${surv.name} chỉ được di chuyển 1 lần mỗi lượt!`, 'amber');
-      if (destId === 'colony' && me.exiled) return showToast('Người bị trục xuất không thể vào Khu Trú Ẩn!', 'red');
+      if (!surv || surv.movedThisRound) return;
+      if (destId === 'colony' && me.exiled) return showToast('Người bị trục xuất không thể quay lại Khu Trú Ẩn!', 'red');
 
       const n = next.players.length;
-      const cap = destId === 'colony' ? getScaleConfig(n).colonyCap : getLocCaps(destId, n).maxSurv;
-      const occ = destId === 'colony' ? getColonyOccupancy(next) : getAliveSurvivorsAt(next, destId).length;
-      if (occ >= cap) return showToast('Địa điểm này đã đầy chỗ!', 'amber');
+      const sc = getScaleConfig(n);
+      if (destId === 'colony') {
+        if (getColonyOccupancy(next) >= sc.colonyCap) return showToast('Khu Trú Ẩn đã đầy chỗ!', 'amber');
+      } else {
+        if (getAliveSurvivorsAt(next, destId).length >= getLocCaps(destId, n).maxSurv) return showToast('Khu vực này đã đầy người!', 'amber');
+      }
 
-      let immune = hasGear(surv, 'boots') || surv.skillKey === 'safe_all_move' ||
-        (surv.skillKey === 'safe_move' && destId === 'hospital') ||
-        (surv.skillKey === 'gas_move' && destId === 'gas');
-      let usedFuelNow = false;
-
+      let immuneReason = null;
       if (useFuel) {
         const fIdx = me.hand.findIndex(c => c.type === 'fuel');
-        if (fIdx >= 0) {
-          me.hand.splice(fIdx, 1);
-          immune = true;
-          usedFuelNow = true;
-        }
+        if (fIdx < 0) return showToast('Bạn không có Can xăng trên tay!', 'amber');
+        me.hand.splice(fIdx, 1);
+        next.game.waste += 1;
+        immuneReason = 'dùng ⛽ Can xăng (+1 Rác)';
+      } else if (hasGear(surv, 'boots')) {
+        immuneReason = 'Giày đi tuyết';
+      } else if (surv.skillKey === 'safe_all_move') {
+        immuneReason = 'Kỹ năng di chuyển an toàn';
+      } else if (surv.skillKey === 'gas_move' && destId === 'gas') {
+        immuneReason = 'Kỹ năng Trạm Xăng';
+      } else if (surv.skillKey === 'safe_move' && destId === 'hospital') {
+        immuneReason = 'Kỹ năng Bệnh Viện';
       }
 
       surv.loc = destId;
       surv.movedThisRound = true;
-      if (usedFuelNow) {
-        addLog(next, `⛽ ${surv.name} (${me.name}) dùng Can xăng di chuyển tới ${getLocName(destId)} — Miễn lắc Xúc xắc Rủi ro!`, getColor(me.colorId).hex);
-        showToast(`⛽ Di chuyển tới ${getLocName(destId)} bằng Xăng — Khỏi lắc Xúc xắc Rủi ro!`, 'emerald');
-      } else if (immune) {
-        addLog(next, `🛡️ ${surv.name} (${me.name}) di chuyển an toàn tới ${getLocName(destId)} (Miễn Xúc xắc Rủi ro).`, getColor(me.colorId).hex);
-        showToast(`🛡️ ${surv.name} di chuyển an toàn (Miễn Xúc xắc Rủi ro)!`, 'emerald');
+      const destLabel = getLocName(destId);
+
+      if (immuneReason) {
+        addLog(next, `🏃 ${surv.name} (${me.name}) di chuyển an toàn tới ${destLabel} (${immuneReason} — miễn lắc Xúc xắc Rủi ro).`, getColor(me.colorId).hex);
+        showToast(`✅ ${surv.name} tới ${destLabel} an toàn (Miễn lắc Rủi ro)!`, 'emerald');
       } else {
-        addLog(next, `🏃 ${surv.name} (${me.name}) di chuyển tới ${getLocName(destId)}.`, getColor(me.colorId).hex);
-        applyExposureRoll(next, me, surv, `Di chuyển tới ${getLocName(destId)}`, false);
+        addLog(next, `🏃 ${surv.name} (${me.name}) di chuyển tới ${destLabel}.`, getColor(me.colorId).hex);
+        applyExposureRoll(next, me, surv, `Di chuyển tới ${destLabel}`, true);
       }
+
       closeModal();
       persistRoom(next);
     }
@@ -1535,7 +1888,7 @@
               ${zGates.map(gt => `
                 <button onclick="executeAttack('${surv.id}', ${gt.id})" class="p-3 rounded-xl bg-rose-950/50 hover:bg-rose-900/70 border border-rose-500/50 text-left">
                   <div class="font-bold text-sm text-white">Cổng ${gt.id}</div>
-                  <div class="text-xs text-rose-200 mt-1">🧟 ${gt.zombies} Zombie</div>
+                  <div class="text-xs text-rose-200 mt-1">🧟 ${gt.zombies} Zombie • 🚧 ${gt.barricades} Rào</div>
                 </button>
               `).join('')}
             </div>
@@ -1543,7 +1896,7 @@
         `);
       } else {
         const loc = roomData.game.locations[surv.loc];
-        if (!loc || loc.zombies <= 0) return showToast('Khu vực này không có Zombie!', 'sky');
+        if (!loc || loc.zombies <= 0) return showToast('Khu vực này hiện không có Zombie!', 'sky');
         executeAttack(survId, null);
       }
     }
@@ -2416,34 +2769,39 @@
       checkGameOverConditions(room);
       steps.push({ text: `5. 🎯 Kiểm tra Mục tiêu: Đã diệt ${g.kills}/${g.killTarget} Zombie • Morale: ${g.morale}.`, moraleDelta: 0 });
 
-      // Bước 6: Tăng Vòng & Khủng hoảng mới
-      g.round += 1;
-      const nextCrIdx = (cr.deckIdx + 1) % CRISIS_DECK.length;
-      g.crisis = {
-        card: CRISIS_DECK[nextCrIdx],
-        deckIdx: nextCrIdx,
-        requiredCount: Math.max(2, Math.ceil(n * 0.6)),
-        contributions: []
-      };
-      steps.push({ text: `6. ⏳ Sang Vòng ${Math.min(g.round, g.maxRounds)}/${g.maxRounds} — Khủng hoảng mới: "${g.crisis.card.title}".`, moraleDelta: 0 });
+      if (g.winner) {
+        steps.push({ text: `6. 🏁 Ván đấu đã kết thúc ngay sau Vòng ${finishedRound}!`, moraleDelta: 0 });
+        steps.push({ text: `7. 🏆 Chuyển sang bảng Tổng kết kết quả trận đấu.`, moraleDelta: 0 });
+      } else {
+        // Bước 6: Tăng Vòng & Khủng hoảng mới
+        g.round += 1;
+        const nextCrIdx = (cr.deckIdx + 1) % CRISIS_DECK.length;
+        g.crisis = {
+          card: CRISIS_DECK[nextCrIdx],
+          deckIdx: nextCrIdx,
+          requiredCount: Math.max(2, Math.ceil(n * 0.6)),
+          contributions: []
+        };
+        steps.push({ text: `6. ⏳ Sang Vòng ${Math.min(g.round, g.maxRounds)}/${g.maxRounds} — Khủng hoảng mới: "${g.crisis.card.title}".`, moraleDelta: 0 });
 
-      // Bước 7: Chuyền cờ Đi Đầu (🚩) sang bên trái & Tung lại Xúc xắc (đặt cặp đi đầu nếu ≥5 người)
-      g.firstPlayerIdx = (g.firstPlayerIdx + 1) % n;
-      room.players.forEach(pl => {
-        pl.hasActedThisRound = false;
-        pl.activeSearch = null;
-        pl.survivors.forEach(s => { s.movedThisRound = false; });
-        const alive = pl.survivors.filter(s => !s.dead).length;
-        pl.dice = rollActionDice(alive);
-      });
-      const newPair = computeNextTurnPair(room.players, g.firstPlayerIdx);
-      g.activeTurnIndices = newPair;
-      g.currentTurnIdx = newPair[0] ?? g.firstPlayerIdx;
-      g.turnStartedAt = Date.now();
-      const newLeader = room.players[g.firstPlayerIdx];
-      steps.push({ text: `7. 🚩 Chuyền cờ Đi Đầu sang ${newLeader.name}${newPair.length > 1 ? ` (đi cùng lúc với ${room.players[newPair[1]].name})` : ''} và tung lại Xúc xắc Hành động.`, moraleDelta: 0 });
+        // Bước 7: Chuyền cờ Đi Đầu (🚩) sang bên trái & Tung lại Xúc xắc (đặt cặp đi đầu nếu ≥5 người)
+        g.firstPlayerIdx = (g.firstPlayerIdx + 1) % n;
+        room.players.forEach(pl => {
+          pl.hasActedThisRound = false;
+          pl.activeSearch = null;
+          pl.survivors.forEach(s => { s.movedThisRound = false; });
+          const alive = pl.survivors.filter(s => !s.dead).length;
+          pl.dice = rollActionDice(alive);
+        });
+        const newPair = computeNextTurnPair(room.players, g.firstPlayerIdx);
+        g.activeTurnIndices = newPair;
+        g.currentTurnIdx = newPair[0] ?? g.firstPlayerIdx;
+        g.turnStartedAt = Date.now();
+        const newLeader = room.players[g.firstPlayerIdx];
+        steps.push({ text: `7. 🚩 Chuyền cờ Đi Đầu sang ${newLeader.name}${newPair.length > 1 ? ` (đi cùng lúc với ${room.players[newPair[1]].name})` : ''} và tung lại Xúc xắc Hành động.`, moraleDelta: 0 });
 
-      checkGameOverConditions(room);
+        checkGameOverConditions(room);
+      }
 
       const summary = {
         round: finishedRound,
@@ -2454,7 +2812,7 @@
       };
       g.lastRoundSummary = summary;
       g.roundHistories.push(summary);
-      addLog(room, `📋 Hoàn tất Xét duyệt 7 bước Vòng ${finishedRound} (Morale: ${moraleBefore} → ${g.morale}). Cờ 🚩 chuyển sang ${newLeader.name}.`, '#38bdf8');
+      addLog(room, `📋 Hoàn tất Xét duyệt 7 bước Vòng ${finishedRound} (Morale: ${moraleBefore} → ${g.morale}).`, '#38bdf8');
     }
 
     // =========================================================================
@@ -2490,33 +2848,48 @@
       // 1. Bot dùng Lương thực hoặc đóng góp Khủng hoảng
       if (!bot.exiled) {
         const reqType = g.crisis.card.requiredType;
-        if (bot.role === 'survivor') {
-          const crIdx = bot.hand.findIndex(c => c.type === reqType);
-          if (crIdx >= 0 && g.crisis.contributions.length < g.crisis.requiredCount) {
-            const c = bot.hand.splice(crIdx, 1)[0];
+        if (bot.role === 'betrayer') {
+          const wrongIdx = bot.hand.findIndex(c => c.type !== reqType);
+          if (wrongIdx >= 0 && Math.random() < 0.6) {
+            const c = bot.hand.splice(wrongIdx, 1)[0];
             g.crisis.contributions.push({ by: bot.name, type: c.type });
-            addLog(next, `⚠️ ${bot.name} bỏ úp 1 lá bài vào Khủng hoảng.`, colHex);
+            addLog(next, `⚠️ ${bot.name} bỏ úp 1 lá bài vào Khủng hoảng "${g.crisis.card.title}".`, colHex);
           }
-          const foodIdx = bot.hand.findIndex(c => c.type === 'food');
-          if (foodIdx >= 0 && g.foodSupply < 4) {
-            bot.hand.splice(foodIdx, 1);
-            g.foodSupply += 1;
-            g.waste += 1;
-            addLog(next, `🥫 ${bot.name} nạp +1 Lương thực vào Kho chung (Kho: ${g.foodSupply}).`, colHex);
-          }
-        } else if (bot.hand.length > 0 && Math.random() < 0.4) {
-          const badIdx = bot.hand.findIndex(c => c.type !== reqType);
-          if (badIdx >= 0) {
-            const c = bot.hand.splice(badIdx, 1)[0];
+        } else {
+          const matchIdx = bot.hand.findIndex(c => c.type === reqType);
+          if (matchIdx >= 0 && g.crisis.contributions.length < g.crisis.requiredCount) {
+            const c = bot.hand.splice(matchIdx, 1)[0];
             g.crisis.contributions.push({ by: bot.name, type: c.type });
-            addLog(next, `⚠️ ${bot.name} bỏ úp 1 lá bài vào Khủng hoảng.`, colHex);
+            addLog(next, `⚠️ ${bot.name} bỏ úp 1 lá bài vào Khủng hoảng "${g.crisis.card.title}".`, colHex);
+          } else {
+            const fIdx = bot.hand.findIndex(c => c.type === 'food');
+            if (fIdx >= 0 && g.foodSupply < Math.ceil(getColonyOccupancy(next) / 2)) {
+              bot.hand.splice(fIdx, 1);
+              g.foodSupply += 1;
+              g.waste += 1;
+              addLog(next, `🥫 ${bot.name} nạp +1 Lương thực vào Kho chung (+1 Rác).`, colHex);
+            }
           }
         }
       }
 
-      // 2. Bot dùng xúc xắc Tấn công, Dọn rác hoặc Dựng rào
+      // 2. Bot di chuyển ra ngoài tìm đồ khi cổng tạm ổn hoặc tấn công/dọn rác/dựng rào
       const sc = getScaleConfig(next.players.length);
+      const totalGateZom = g.gates.reduce((sum, gt) => sum + gt.zombies, 0);
       for (const s of alive) {
+        // Nếu Bot ít bài và cổng không quá nguy hiểm, chủ động đi ra ngoài kiếm đồ (1 lần/lượt)
+        if (s.loc === 'colony' && !s.movedThisRound && bot.hand.length <= 2 && totalGateZom <= 3 && Math.random() < 0.45) {
+          const targetLoc = LOC_DEFS.find(ld =>
+            g.locations[ld.id].deck.length > 0 &&
+            getAliveSurvivorsAt(next, ld.id).length < getLocCaps(ld.id, next.players.length).maxSurv
+          );
+          if (targetLoc) {
+            s.loc = targetLoc.id;
+            s.movedThisRound = true;
+            addLog(next, `🏃 ${s.name} (${bot.name}) di chuyển tới ${getLocName(targetLoc.id)} để tìm vật phẩm.`, colHex);
+          }
+        }
+
         const die = bot.dice.find(d => !d.used);
         if (!die) break;
         if (s.loc === 'colony') {
@@ -2545,6 +2918,16 @@
           }
         } else {
           const loc = g.locations[s.loc];
+          if (loc && loc.zombies > 0 && die.val >= getEffectiveAttack(s)) {
+            die.used = true;
+            loc.zombies -= 1;
+            g.kills += 1;
+            if (bot.exiled) bot.exileKills = (bot.exileKills || 0) + 1;
+            addLog(next, `⚔️ ${s.name} (${bot.name}) diệt 1 Zombie tại ${getLocName(s.loc)} (${g.kills}/${g.killTarget}).`, colHex);
+            checkGameOverConditions(next);
+            if (g.winner) break;
+            continue;
+          }
           if (loc && loc.deck.length > 0 && die.val >= getEffectiveSearch(s)) {
             die.used = true;
             const card = loc.deck.pop();
@@ -2611,6 +2994,8 @@
 
       // 3. Màn hình kết thúc trận đấu
       if (g.winner) {
+        const expOv = document.getElementById('exposure-overlay');
+        if (expOv) expOv.classList.add('hidden');
         if (!gameOverDismissed) showGameOverModal();
         return;
       }
@@ -2686,6 +3071,7 @@
       const ov = document.getElementById('exposure-overlay');
       const bx = document.getElementById('exposure-box');
       if (!ov || !bx) return;
+      if (exposureAutoHideTimer) { clearTimeout(exposureAutoHideTimer); exposureAutoHideTimer = null; }
       ov.classList.remove('hidden');
 
       bx.innerHTML = `
@@ -2719,6 +3105,9 @@
             <button onclick="document.getElementById('exposure-overlay').classList.add('hidden')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Đóng</button>
           </div>
         `;
+        exposureAutoHideTimer = setTimeout(() => {
+          ov.classList.add('hidden');
+        }, 4200);
       }, 950);
     }
 
@@ -2840,6 +3229,7 @@
     function showGameOverModal() {
       const g = roomData.game;
       const res = computeEndGameResults(roomData);
+      const isHost = isOfflineMode || roomData.hostUid === myUid;
 
       let icon = '🏆';
       let title = 'NGƯỜI SỐNG SÓT CHIẾN THẮNG!';
@@ -2892,95 +3282,96 @@
 
             ${res.zombieWin ? `
               <div class="p-3 rounded-xl bg-rose-950/70 border border-rose-500/70 space-y-1.5">
-                <div class="text-xs font-bold text-rose-300">🧟 ZOMBIE THẮNG — TẤT CẢ NGƯỜI CHƠI THUA CUỘC (${res.losers.length} người):</div>
-                ${res.losers.map(p => renderNameChip(p, p.role === 'betrayer' ? '🐺 Kẻ Phản Bội • ❌ Thua' : '🛡️ Người Sống Sót • ❌ Thua', 'text-slate-400 font-semibold')).join('')}
+                <div class="text-xs font-bold text-rose-300">🧟 ZOMBIE THẮNG — TẤT CẢ NGƯỜI CHƠI ĐỀU THUA (${roomData.players.length} người):</div>
+                ${roomData.players.map(p => renderNameChip(p, p.role === 'betrayer' ? '🐺 Sói • ❌ Thua' : '🛡️ Dân • ❌ Thua', 'text-rose-300 font-bold')).join('')}
               </div>
             ` : (res.losers.length > 0 ? `
-              <div class="p-3 rounded-xl bg-slate-950/85 border border-slate-700 space-y-1.5">
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
                 <div class="text-xs font-bold text-slate-400">❌ NGƯỜI CHƠI THUA CUỘC (${res.losers.length} người):</div>
-                ${res.losers.map(p => renderNameChip(p, p.role === 'betrayer' ? '🐺 Kẻ Phản Bội • ❌ Thua' : '🛡️ Người Sống Sót • ❌ Thua', 'text-slate-400')).join('')}
+                ${res.losers.map(p => renderNameChip(p, p.role === 'betrayer' ? '🐺 Kẻ Phản Bội (Thua)' : '🛡️ Người Sống Sót (Thua)', 'text-slate-400')).join('')}
               </div>
             ` : '')}
           </div>
 
-          <button onclick="exitToMainMenu()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow-lg">
-            🚪 Về Màn Hình Chính
-          </button>
+          <div class="flex flex-col sm:flex-row gap-2">
+            ${isHost ? `
+              <button onclick="returnToLobby()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg">
+                🔄 Quay Lại Phòng Chờ
+              </button>
+            ` : `
+              <div class="flex-1 py-3 px-3 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-bold text-xs flex items-center justify-center">
+                ⏳ Chờ Chủ phòng đưa về Phòng chờ...
+              </div>
+            `}
+            <button onclick="exitToMainMenu()" class="sm:w-44 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+              🚪 Màn Hình Chính
+            </button>
+          </div>
         </div>
       `);
     }
 
     function openPlayerInfoModal(uid) {
-      if (!roomData) return;
+      if (!roomData?.game) return;
       const p = roomData.players.find(x => x.uid === uid);
       if (!p) return;
       const col = getColor(p.colorId);
-      const isMe = p.uid === myUid;
       const g = roomData.game;
       const maxEx = g.maxExiles || (g.betrayerCount > 0 ? g.betrayerCount + 1 : 2);
-      const exLeft = Math.max(0, maxEx - (g.exileCount || 0));
-      const canVoteExile = !isMe && !p.exiled && isMyTurnNow() && !g.vote && exLeft > 0;
+      const canPropose = isMyTurnNow() && !g.vote && !p.exiled && p.uid !== myUid && (g.exileCount || 0) < maxEx;
 
       showModal(`
         <div class="space-y-4">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px]" style="background:${col.hex}">${p.exiled ? '🚫' : ''}</span>
+              <span class="w-4 h-4 rounded-full shrink-0" style="background:${col.hex}"></span>
               <div>
-                <h3 class="font-display text-2xl text-white leading-none">${esc(p.name)}</h3>
-                <div class="text-[11px] text-slate-400 mt-0.5">
-                  Màu: ${col.name} • 🃏 ${p.hand.length} lá bài trên tay (bí mật)
-                  ${p.exiled ? ' • <span class="text-rose-400 font-bold">🚫 ĐÃ BỊ TRỤC XUẤT</span>' : ''}
-                </div>
+                <h3 class="font-display text-3xl text-white leading-none">${esc(p.name)} ${p.exiled ? '<span class="text-rose-400 text-lg">(🚫 Trục xuất)</span>' : ''}</h3>
+                <div class="text-xs text-slate-400 mt-0.5">Màu: ${col.name} • 🃏 ${p.hand.length} lá bài trên tay (bí mật)</div>
               </div>
             </div>
             <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-2 text-xs">
             <span class="text-slate-400 font-semibold">🎲 Xúc xắc:</span>
-            ${p.dice.map(d => `<span class="px-2.5 py-1 rounded-lg font-bold ${d.used ? 'bg-slate-800 text-slate-500 line-through' : 'bg-sky-900/70 text-sky-200 border border-sky-500/40'}">${d.val}</span>`).join('')}
+            <div class="flex gap-1.5">
+              ${p.dice.map(d => `<span class="w-7 h-7 rounded-lg flex items-center justify-center font-bold border ${d.used ? 'bg-slate-900 border-slate-800 text-slate-600 line-through' : 'bg-sky-950 border-sky-500/50 text-sky-200'}">${d.val}</span>`).join('')}
+            </div>
           </div>
 
-          <div class="space-y-2.5">
+          <div class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
             ${p.survivors.map(s => `
               <div class="p-3 rounded-xl border ${s.dead ? 'dead-card' : 'bg-slate-900/90'}" style="border-color:${s.dead ? '' : col.border}">
                 <div class="flex items-center justify-between gap-2">
                   <div class="font-bold text-sm text-white">${s.dead ? '💀 ' : ''}${esc(s.name)} <span class="text-xs font-normal text-slate-400">(${esc(s.role)})</span></div>
-                  <div class="text-xs text-slate-300">⚔️ ${getEffectiveAttack(s)}+ • 🔍 ${getEffectiveSearch(s)}+ • 👑 ${s.influence}</div>
+                  <div class="text-xs text-sky-300 font-bold">⚔️ ${getEffectiveAttack(s)}+ • 🔍 ${getEffectiveSearch(s)}+ • 👑 ${s.influence}</div>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-1">
-                  ${s.dead ? '<span class="text-rose-400 font-bold">ĐÃ HY SINH</span>' : `📍 ${esc(getLocName(s.loc))} • 🩸 ${s.wounds} Vết thương • 🥶 ${s.frost} Tê cóng`}
+                <div class="text-xs text-slate-300 mt-1">
+                  ${s.dead ? '<span class="text-rose-400 font-bold">💀 ĐÃ HY SINH</span>' : `📍 ${esc(getLocName(s.loc))} • 🩸 ${s.wounds} Vết thương • 🥶 ${s.frost} Tê cóng`}
                 </div>
-                <div class="mt-2 p-2 rounded-lg bg-slate-950/80 border border-amber-500/30 text-xs text-amber-200">
+                <div class="mt-2 p-2 rounded-lg bg-slate-950/90 border border-amber-500/30 text-xs text-amber-200">
                   ⭐ <b>Kỹ năng:</b> ${esc(s.specialText)}
                 </div>
                 ${s.gear.length ? `
-                  <div class="mt-2 space-y-1">
-                    ${s.gear.map(gItem => `<div class="p-2 rounded-lg bg-purple-950/40 border border-purple-500/30 text-[11px] text-purple-200"><b>${esc(gItem.emoji)} ${esc(gItem.name)}:</b> ${esc(gItem.desc)}</div>`).join('')}
+                  <div class="mt-1.5 space-y-1">
+                    ${s.gear.map(gr => `<div class="p-2 rounded-lg bg-purple-950/45 border border-purple-500/40 text-[11px] text-purple-200"><b>${esc(gr.emoji)} ${esc(gr.name)}:</b> ${esc(gr.desc)}</div>`).join('')}
                   </div>
                 ` : ''}
               </div>
             `).join('')}
           </div>
 
-          ${!isMe && !p.exiled ? `
-            <div class="space-y-1.5">
-              <div class="text-[11px] text-slate-400 text-center">Lượt Trục xuất còn lại: <b class="${exLeft > 0 ? 'text-amber-300' : 'text-rose-400'}">${exLeft}/${maxEx}</b> (Trục nhầm hết ${maxEx} lần toàn Dân = Morale về 0 &amp; Thua ngay!)</div>
-              ${canVoteExile ? `
-                <button onclick="proposeExileVote('${p.uid}')" class="w-full py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">⚖️ Đề nghị Bỏ phiếu Trục xuất ${esc(p.name)}</button>
-              ` : ''}
-            </div>
+          ${canPropose ? `
+            <button onclick="proposeExileVote('${p.uid}')" class="w-full py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs">
+              ⚖️ Đề nghị Bỏ phiếu Trục xuất ${esc(p.name)} (${g.exileCount || 0}/${maxEx} lần đã dùng)
+            </button>
           ` : ''}
         </div>
       `);
     }
 
-    function openCompendium(tab = 'chars', searchVal = null) {
-      ui.compendiumTab = tab;
-      if (searchVal !== null) ui.compendiumSearch = searchVal;
-      const q = (ui.compendiumSearch || '').trim().toLowerCase();
-
+    function buildCompendiumBodyHtml(tab, q) {
       const itemCatalog = [
         { emoji: '🥫', name: 'Đồ hộp dự trữ (Lương thực)', qty: 'Phổ biến', loc: 'Siêu Thị, Trường Học', desc: 'Dùng ngay: +1 Lương thực vào Kho (gỡ -1 Đói nếu đang âm, +1 Rác). Bỏ úp giải Khủng hoảng Lương thực.' },
         { emoji: '💊', name: 'Hộp sơ cứu (Thuốc men)', qty: 'Phổ biến', loc: 'Bệnh Viện, Siêu Thị', desc: 'Dùng ngay: Chữa 1 Tê cóng hoặc 1 Vết thương cho bất kỳ nhân vật nào (+1 Rác).' },
@@ -2992,12 +3383,11 @@
         { emoji: '🤝', name: 'Cư dân mới (1 NV / 1 NV + 1 Dân đen / 3 Cư dân)', qty: '3 biến thể', loc: 'Trường Học, Đồn CS, Bệnh Viện, Thư Viện', desc: 'Có 3 loại: 1 NV điều khiển; 1 NV + 1 Dân đen; hoặc 3 Cư dân (1 NV + 2 Dân đen). Dân đen ở Colony không ai điều khiển, vẫn ăn lương thực và bị Zombie cắn đầu tiên khi tràn cổng.' }
       ];
 
-      let bodyHtml = '';
       if (tab === 'chars') {
         const list = SURVIVOR_POOL.filter(s =>
           !q || s.name.toLowerCase().includes(q) || s.role.toLowerCase().includes(q) || s.specialText.toLowerCase().includes(q)
         );
-        bodyHtml = `
+        return `
           <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
             ${list.map(s => `
               <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 space-y-1">
@@ -3010,11 +3400,12 @@
             `).join('') || '<div class="text-center text-xs text-slate-400 py-6">Không tìm thấy nhân vật phù hợp.</div>'}
           </div>
         `;
-      } else if (tab === 'cards') {
+      }
+      if (tab === 'cards') {
         const list = itemCatalog.filter(c =>
           !q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.loc.toLowerCase().includes(q)
         );
-        bodyHtml = `
+        return `
           <div class="space-y-2 max-h-[52vh] overflow-y-auto pr-1">
             ${list.map(c => `
               <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 space-y-1">
@@ -3024,11 +3415,12 @@
                 </div>
                 <div class="text-xs text-slate-300">${esc(c.desc)}</div>
               </div>
-            `).join('')}
+            `).join('') || '<div class="text-center text-xs text-slate-400 py-6">Không tìm thấy lá bài phù hợp.</div>'}
           </div>
         `;
-      } else if (tab === 'crisis') {
-        bodyHtml = `
+      }
+      if (tab === 'crisis') {
+        return `
           <div class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
             <div class="p-3 rounded-xl bg-sky-950/50 border border-sky-500/40 text-xs text-sky-100">
               <b>🎯 Mục Tiêu Chính: Thanh trừng bầy xác sống</b><br/>
@@ -3048,23 +3440,37 @@
             }).join('')}
           </div>
         `;
-      } else {
-        bodyHtml = `
-          <div class="space-y-2.5 text-xs text-slate-200 max-h-[52vh] overflow-y-auto pr-1">
-            <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 space-y-1">
-              <div class="font-bold text-rose-300">🚫 Cơ Chế Trục Xuất &amp; Giới Hạn Theo Số Sói</div>
-              <div>• <b>1 Sói (3–7 người):</b> Tối đa <b>2 lần</b> trục xuất (trục nhầm cả 2 lần không phải Sói → Morale lập tức về 0 &amp; Thua).</div>
-              <div>• <b>2 Sói (8–10 người):</b> Tối đa <b>3 lần</b> trục xuất (trục nhầm cả 3 lần không phải Sói → Morale lập tức về 0 &amp; Thua).</div>
-              <div>• Trục xuất người sẽ cập nhật lại số người còn trong Khu Trú Ẩn; trục đúng Sói sẽ bỏ Sói đó ra khỏi bảng đếm!</div>
-              <div>• Người bị trục xuất phải chuyển nhân vật ra khỏi Khu Trú Ẩn và nhận ngay 1 Nhiệm vụ Bí mật Bị Trục Xuất:</div>
-            </div>
-            <div class="font-bold text-emerald-300">🛡️ Nhiệm vụ nếu Dân bị trục xuất oan:</div>
-            ${EXILE_MISSIONS.survivor.map(m => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700"><b>${esc(m.title)}:</b> ${esc(m.desc)}</div>`).join('')}
-            <div class="font-bold text-rose-300 mt-2">🐺 Nhiệm vụ nếu Sói bị trục xuất:</div>
-            ${EXILE_MISSIONS.betrayer.map(m => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700"><b>${esc(m.title)}:</b> ${esc(m.desc)}</div>`).join('')}
-          </div>
-        `;
       }
+      return `
+        <div class="space-y-2.5 text-xs text-slate-200 max-h-[52vh] overflow-y-auto pr-1">
+          <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 space-y-1">
+            <div class="font-bold text-rose-300">🚫 Cơ Chế Trục Xuất &amp; Giới Hạn Theo Số Sói</div>
+            <div>• <b>1 Sói (3–7 người):</b> Tối đa <b>2 lần</b> trục xuất (trục nhầm cả 2 lần không phải Sói → Morale lập tức về 0 &amp; Thua).</div>
+            <div>• <b>2 Sói (8–10 người):</b> Tối đa <b>3 lần</b> trục xuất (trục nhầm cả 3 lần không phải Sói → Morale lập tức về 0 &amp; Thua).</div>
+            <div>• Trục xuất người sẽ cập nhật lại số người còn trong Khu Trú Ẩn; trục đúng Sói sẽ bỏ Sói đó ra khỏi bảng đếm!</div>
+            <div>• Người bị trục xuất phải chuyển nhân vật ra khỏi Khu Trú Ẩn và nhận ngay 1 Nhiệm vụ Bí mật Bị Trục Xuất:</div>
+          </div>
+          <div class="font-bold text-emerald-300">🛡️ Nhiệm vụ nếu Dân bị trục xuất oan:</div>
+          ${EXILE_MISSIONS.survivor.map(m => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700"><b>${esc(m.title)}:</b> ${esc(m.desc)}</div>`).join('')}
+          <div class="font-bold text-rose-300 mt-2">🐺 Nhiệm vụ nếu Sói bị trục xuất:</div>
+          ${EXILE_MISSIONS.betrayer.map(m => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700"><b>${esc(m.title)}:</b> ${esc(m.desc)}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    function filterCompendiumSearch(val) {
+      ui.compendiumSearch = val;
+      const listEl = document.getElementById('compendium-list');
+      if (listEl) {
+        listEl.innerHTML = buildCompendiumBodyHtml(ui.compendiumTab, (val || '').trim().toLowerCase());
+      }
+    }
+
+    function openCompendium(tab = 'chars', searchVal = null) {
+      ui.compendiumTab = tab;
+      if (searchVal !== null) ui.compendiumSearch = searchVal;
+      const q = (ui.compendiumSearch || '').trim().toLowerCase();
+      const bodyHtml = buildCompendiumBodyHtml(tab, q);
 
       const cTab = (id, label) => `
         <button onclick="openCompendium('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${tab === id ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">${label}</button>
@@ -3078,14 +3484,14 @@
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${cTab('chars', `👤 Nhân vật (${SURVIVOR_POOL.length})`)}
-            ${cTab('cards', '🃏 Vật phẩm & Trang bị')}
+            ${cTab('cards', '🃏 Vật phẩm &amp; Trang bị')}
             ${cTab('crisis', '⚠️ Khủng hoảng')}
             ${cTab('exile', '🚫 Trục xuất')}
           </div>
           ${tab === 'chars' || tab === 'cards' ? `
-            <input type="text" value="${esc(ui.compendiumSearch)}" oninput="openCompendium('${tab}', this.value)" placeholder="Tìm tên, nghề nghiệp hoặc kỹ năng..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <input type="text" value="${esc(ui.compendiumSearch)}" oninput="filterCompendiumSearch(this.value)" placeholder="Tìm tên, nghề nghiệp hoặc kỹ năng..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500" />
           ` : ''}
-          ${bodyHtml}
+          <div id="compendium-list">${bodyHtml}</div>
         </div>
       `);
     }
@@ -3187,6 +3593,12 @@
     function render() {
       const app = document.getElementById('app');
       if (!app) return;
+
+      // Bảo toàn ô chat đang gõ dở khi có cập nhật đồng bộ nền
+      const prevChat = document.getElementById('chat-input');
+      const chatDraft = prevChat ? prevChat.value : null;
+      const chatFocused = prevChat && document.activeElement === prevChat;
+
       if (!roomData) {
         app.innerHTML = renderHomeScreen();
         return;
@@ -3197,6 +3609,14 @@
       }
       ensureTimerLoop();
       app.innerHTML = renderGameScreen();
+
+      if (chatDraft !== null) {
+        const nextChat = document.getElementById('chat-input');
+        if (nextChat) {
+          nextChat.value = chatDraft;
+          if (chatFocused) nextChat.focus();
+        }
+      }
     }
 
     function renderHomeScreen() {
@@ -3223,11 +3643,11 @@
 
             <div class="space-y-2.5">
               <button onclick="createOnlineRoom()" ${onlineDisabled ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm shadow-lg transition ${onlineDisabled ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white'}">
-                ➕ Tạo Phòng Mới (Online)
+                ➕ Tạo Phòng Mới (Online${onlineProvider === 'p2p' ? ' P2P' : ''})
               </button>
 
               <div class="flex gap-2">
-                <input id="join-room-code" type="text" maxlength="6" placeholder="NHẬP MÃ 6 KÝ TỰ..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-xs uppercase tracking-widest text-white focus:outline-none focus:border-sky-500" />
+                <input id="join-room-code" type="text" maxlength="6" onkeydown="if(event.key==='Enter') joinOnlineRoom()" placeholder="NHẬP MÃ 6 KÝ TỰ..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-xs uppercase tracking-widest text-white focus:outline-none focus:border-sky-500" />
                 <button onclick="joinOnlineRoom()" ${onlineDisabled ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl font-bold text-xs transition ${onlineDisabled ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-500 text-white'}">
                   Vào Phòng
                 </button>
@@ -3241,7 +3661,7 @@
             <div class="grid grid-cols-3 gap-2 pt-1">
               <button onclick="openCompendium('chars')" class="py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 text-xs font-bold">📚 Thư viện</button>
               <button onclick="openRulesModal('quick')" class="py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 text-xs font-bold">📖 Luật chơi</button>
-              <button onclick="openFirebaseConfigModal()" class="py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-xs font-bold">⚙️ Firebase</button>
+              <button onclick="openFirebaseConfigModal()" class="py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-xs font-bold">⚙️ Máy chủ</button>
             </div>
           </div>
         </div>
@@ -3334,13 +3754,16 @@
                 const col = getColor(p.colorId);
                 return `
                   <div class="p-2.5 rounded-xl border flex items-center justify-between" style="background:${col.bg}; border-color:${col.border}">
-                    <div class="flex items-center gap-2">
-                      <span class="w-3.5 h-3.5 rounded-full" style="background:${col.hex}"></span>
-                      <span class="font-bold text-sm text-white">${esc(p.name)}</span>
-                      ${p.uid === roomData.hostUid ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">Chủ phòng</span>' : ''}
-                      ${p.isBot ? '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold">Bot AI</span>' : ''}
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${col.hex}"></span>
+                      <span class="font-bold text-sm text-white truncate">${esc(p.name)}</span>
+                      ${p.uid === roomData.hostUid ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold shrink-0">Chủ phòng</span>' : ''}
+                      ${p.isBot ? '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold shrink-0">Bot AI</span>' : ''}
                     </div>
-                    ${isHost && p.uid !== roomData.hostUid ? `<button onclick="removePlayerFromLobby('${p.uid}')" class="px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-rose-900 text-rose-300 text-[11px] font-bold">✕</button>` : ''}
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${p.uid === myUid ? `<button onclick="openRenameInLobbyModal()" class="px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-sky-900 text-sky-300 text-[11px] font-bold" title="Đổi tên">✏️</button>` : ''}
+                      ${isHost && p.uid !== roomData.hostUid ? `<button onclick="removePlayerFromLobby('${p.uid}')" class="px-2 py-1 rounded-lg bg-slate-900/80 hover:bg-rose-900 text-rose-300 text-[11px] font-bold">✕</button>` : ''}
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -3609,7 +4032,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-display text-2xl text-white leading-none">🏰 KHU TRÚ ẨN (COLONY) — 6 CỔNG PHÒNG THỦ</h3>
-                <p class="text-xs text-slate-400 mt-1">Mỗi cổng tối đa ${sc.gateMaxZom} Zombie/Rào chắn. Vượt quá sẽ tràn cổng cắn nhân vật Ảnh hưởng thấp nhất!</p>
+                <p class="text-xs text-slate-400 mt-1">Mỗi cổng tối đa ${sc.gateMaxZom} Zombie/Rào chắn. Vượt quá sẽ tràn cổng cắn Dân đen trước, sau đó mới tới nhân vật Ảnh hưởng thấp nhất!</p>
               </div>
               <span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-sky-200">
                 👥 Sức chứa: ${colOcc}/${sc.colonyCap} (gồm ${g.helpless} Dân đen)
@@ -3726,19 +4149,31 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
                 <button onclick="openMoveModal('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canMove ? 'bg-sky-700 hover:bg-sky-600 text-white' : disabledBtnCls}">${s.movedThisRound ? '🏃 Đã đi lượt này' : '🏃 Di chuyển'}</button>
                 <button onclick="handleAttackAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canAttack ? 'bg-rose-700 hover:bg-rose-600 text-white' : disabledBtnCls}">⚔️ Tấn công (${atkReq}+)</button>
-                <button onclick="handleBarricadeAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canBarricade ? 'bg-amber-700 hover:bg-amber-600 text-white' : disabledBtnCls}">🚧 Rào chắn${freeBarrSkill ? ' ★' : ''}</button>
-                ${s.loc === 'colony'
-                  ? `<button onclick="handleCleanWasteAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canClean ? 'bg-emerald-700 hover:bg-emerald-600 text-white' : disabledBtnCls}">🧹 Dọn Rác</button>`
-                  : `<button onclick="handleSearchAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canSearch ? 'bg-indigo-700 hover:bg-indigo-600 text-white' : disabledBtnCls}">🔍 Tìm kiếm (${schReq}+)</button>`}
+                <button onclick="handleBarricadeAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canBarricade ? 'bg-amber-700 hover:bg-amber-600 text-white' : disabledBtnCls}">🚧 Rào chắn</button>
+                ${s.loc === 'colony' ? `
+                  <button onclick="handleCleanWasteAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canClean ? 'bg-teal-700 hover:bg-teal-600 text-white' : disabledBtnCls}">🧹 Dọn Rác</button>
+                ` : `
+                  <button onclick="handleSearchAction('${s.id}')" class="py-2 px-2 rounded-xl text-xs font-bold transition ${canSearch ? 'bg-indigo-700 hover:bg-indigo-600 text-white' : disabledBtnCls}">🔍 Tìm kiếm (${schReq}+)</button>
+                `}
               </div>
             ` : ''}
           </div>
         `;
       }).join('');
 
+      const anyInjured = roomData.players.some(p => p.survivors.some(s => !s.dead && (s.wounds > 0 || s.frost > 0)));
+      const myAliveSurvs = me.survivors.filter(s => !s.dead);
+      const anyZomAtMySurv = myAliveSurvs.some(s =>
+        s.loc === 'colony' ? g.gates.some(gt => gt.zombies > 0) : (g.locations[s.loc]?.zombies || 0) > 0
+      );
+
       const cardsHtml = me.hand.length ? me.hand.map(c => {
         const meta = TYPE_META[c.type] || TYPE_META.event;
-        const canPlayCard = isMyTurn && c.type !== 'fuel' && !(c.type === 'food' && me.exiled);
+        let canPlayCard = isMyTurn && c.type !== 'fuel';
+        if (c.type === 'food' && me.exiled) canPlayCard = false;
+        if (c.type === 'med' && !anyInjured) canPlayCard = false;
+        if (c.type === 'tool' && g.waste <= 0) canPlayCard = false;
+        if (c.type === 'weapon' && !anyZomAtMySurv) canPlayCard = false;
         const canContrib = isMyTurn && !me.exiled;
         return `
           <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between gap-2.5">
@@ -3828,7 +4263,8 @@
     function renderChatLogTab() {
       const g = roomData.game;
       const me = roomData.players.find(p => p.uid === myUid);
-      const canWolfChat = me?.role === 'betrayer' && g.betrayerCount >= 2;
+      const totalWolvesInMatch = roomData.players.filter(p => p.role === 'betrayer').length;
+      const canWolfChat = me?.role === 'betrayer' && totalWolvesInMatch >= 2;
       const visibleChats = (roomData.chat || []).filter(m =>
         m.channel === 'public' || (m.channel === 'wolf' && me?.role === 'betrayer')
       );
@@ -3931,6 +4367,7 @@
 
     function savedPlayerNameInput(val) {
       savedPlayerName = val;
+      safeStorageSet('dow_player_name', val);
     }
 
     // =========================================================================
@@ -3945,6 +4382,9 @@
       createOnlineRoom,
       joinOnlineRoom,
       exitToMainMenu,
+      returnToLobby,
+      openRenameInLobbyModal,
+      confirmRenameInLobby,
       addBotToLobby,
       removePlayerFromLobby,
       setBetrayerSetting,
@@ -3976,6 +4416,7 @@
       setChatChannel,
       openPlayerInfoModal,
       openCompendium,
+      filterCompendiumSearch,
       openRulesModal,
       setActiveTab,
       selectActionDie,
@@ -3994,6 +4435,7 @@
     function bootApp() {
       if (appBooted) return;
       appBooted = true;
+      savedPlayerName = safeStorageGet('dow_player_name');
       render();
       initFirebase(false);
     }
