@@ -189,6 +189,168 @@
       { id: 'cr6', title: 'Nhiễm Trùng Vết Cắn',  requiredType: 'med',  desc: 'Cần gấp Thuốc men cách ly khu y tế. Nếu thất bại: -2 Morale.' }
     ];
 
+    // 4 Chế độ chơi (Nhanh - Trung Bình - Dài - Siêu Dài), mỗi chế độ có 3 nhiệm vụ riêng ngẫu nhiên
+    const GAME_MODES = {
+      quick: {
+        id: 'quick',
+        label: 'Nhanh',
+        emoji: '⚡',
+        rounds: 4,
+        moraleBonus: 0,
+        desc: '4 vòng tốc độ cao, hành động dồn dập.',
+        objectives: [
+          {
+            id: 'q_purge',
+            title: 'Đột Kích Nhanh',
+            build: (n) => ({
+              targetKills: n * 2 + 2,
+              desc: `Tiêu diệt tổng cộng ${n * 2 + 2} Zombie trước hết 4 vòng và giữ Morale > 0.`
+            })
+          },
+          {
+            id: 'q_barricade',
+            title: 'Gia Cố Phòng Tuyến',
+            build: (n) => {
+              const t = Math.min(18, n * 2 + 2);
+              return {
+                targetBarricades: t,
+                desc: `Dựng đồng thời ít nhất ${t} Rào chắn trên toàn bản đồ (6 Cổng + 6 Khu ngoài) và giữ Morale > 0.`
+              };
+            }
+          },
+          {
+            id: 'q_stockpile',
+            title: 'Tiếp Tế Khẩn Cấp',
+            build: (n) => {
+              const t = n * 2 + 4;
+              return {
+                targetFood: t,
+                desc: `Tích trữ kho Lương thực đạt ít nhất ${t} khẩu phần và giữ Morale > 0.`
+              };
+            }
+          }
+        ]
+      },
+      medium: {
+        id: 'medium',
+        label: 'Trung Bình',
+        emoji: '⚖️',
+        rounds: 6,
+        moraleBonus: 1,
+        desc: '6 vòng cân bằng chuẩn sinh tồn hợp tác.',
+        objectives: [
+          {
+            id: 'm_purge',
+            title: 'Thanh Trừng Bầy Xác Sống',
+            build: (n) => ({
+              targetKills: n * 3 + 3,
+              desc: `Tiêu diệt tổng cộng ${n * 3 + 3} Zombie trước hết 6 vòng và giữ Morale > 0.`
+            })
+          },
+          {
+            id: 'm_crisis',
+            title: 'Vượt Qua Bão Tuyết',
+            build: (n) => ({
+              targetCrises: 3,
+              targetKills: n * 2,
+              desc: `Vượt qua thành công 3 thẻ Khủng hoảng và tiêu diệt ít nhất ${n * 2} Zombie (Morale > 0).`
+            })
+          },
+          {
+            id: 'm_gear',
+            title: 'Vũ Trang Toàn Diện',
+            build: (n) => {
+              const gNeed = Math.max(3, Math.ceil(n * 0.8));
+              return {
+                targetGear: gNeed,
+                targetKills: n * 2,
+                desc: `Trang bị tổng cộng ${gNeed} món Trang bị lên các nhân vật còn sống và diệt ít nhất ${n * 2} Zombie (Morale > 0).`
+              };
+            }
+          }
+        ]
+      },
+      long: {
+        id: 'long',
+        label: 'Dài',
+        emoji: '❄️',
+        rounds: 8,
+        moraleBonus: 2,
+        desc: '8 vòng đấu trí căng thẳng và quản lý tài nguyên sâu.',
+        objectives: [
+          {
+            id: 'l_purge',
+            title: 'Đại Chiến Mùa Đông',
+            build: (n) => ({
+              targetKills: n * 4 + 4,
+              desc: `Tiêu diệt tổng cộng ${n * 4 + 4} Zombie trước hết 8 vòng và giữ Morale > 0.`
+            })
+          },
+          {
+            id: 'l_survive',
+            title: 'Sống Sót Qua Đêm Dài',
+            build: () => ({
+              surviveAll: true,
+              minMorale: 3,
+              targetCrises: 4,
+              desc: 'Sống sót trọn vẹn hết 8 vòng với Morale ≥ 3 và vượt qua ít nhất 4 thẻ Khủng hoảng.'
+            })
+          },
+          {
+            id: 'l_fortress',
+            title: 'Pháo Đài Bất Khả Xâm Phạm',
+            build: (n) => {
+              const bNeed = Math.min(20, n + 5);
+              return {
+                targetKills: n * 3,
+                targetBarricades: bNeed,
+                maxWaste: 3,
+                desc: `Diệt ít nhất ${n * 3} Zombie, có ít nhất ${bNeed} Rào chắn trên bản đồ và Rác thải ≤ 3 (Morale > 0).`
+              };
+            }
+          }
+        ]
+      },
+      superlong: {
+        id: 'superlong',
+        label: 'Siêu Dài',
+        emoji: '🏔️',
+        rounds: 10,
+        moraleBonus: 3,
+        desc: '10 vòng sinh tồn khắc nghiệt nhất cho nhóm đông.',
+        objectives: [
+          {
+            id: 's_purge',
+            title: 'Tuyệt Diệt Xác Sống',
+            build: (n) => ({
+              targetKills: n * 5 + 5,
+              desc: `Tiêu diệt tổng cộng ${n * 5 + 5} Zombie trước hết 10 vòng và giữ Morale > 0.`
+            })
+          },
+          {
+            id: 's_legend',
+            title: 'Huyền Thoại Băng Giá',
+            build: (n) => ({
+              targetCrises: 6,
+              targetKills: n * 3 + 4,
+              minMorale: 3,
+              desc: `Vượt qua ít nhất 6 thẻ Khủng hoảng, diệt ít nhất ${n * 3 + 4} Zombie và giữ Morale ≥ 3.`
+            })
+          },
+          {
+            id: 's_rebuild',
+            title: 'Tái Thiết Khu Trú Ẩn',
+            build: (n) => ({
+              targetKills: n * 3 + 2,
+              targetFood: n * 2 + 2,
+              targetAliveSurvs: n * 2 + 2,
+              desc: `Diệt ít nhất ${n * 3 + 2} Zombie, kho Lương thực ≥ ${n * 2 + 2} và tổng Nhân vật sống ≥ ${n * 2 + 2} (Morale > 0).`
+            })
+          }
+        ]
+      }
+    };
+
     const EXILE_MISSIONS = {
       survivor: [
         { id: 'ex_s1', title: 'Kẻ Lang Thang Quật Cường', desc: 'Giữ ít nhất 1 nhân vật còn sống và có từ 4 lá bài trở lên trên tay khi kết thúc ván.' },
@@ -335,7 +497,9 @@
       compendiumTab: 'chars',
       compendiumSearch: '',
       rulesTab: 'quick',
-      showAllPlayersGrid: true
+      showAllPlayersGrid: true,
+      showActionLog: true,
+      expandActionLog: false
     };
 
     function safeStorageGet(key) {
@@ -425,6 +589,134 @@
       if (n <= 2) return 0;
       if (n < 8) return 1;
       return 2;
+    }
+
+    function getGameModeDef(modeId) {
+      return GAME_MODES[modeId] || GAME_MODES.medium;
+    }
+
+    // Tính Morale khởi điểm tương ứng với số người chơi (2-10) và chế độ chơi
+    function getInitialMorale(n, modeId = 'medium') {
+      const mode = getGameModeDef(modeId);
+      const baseByPlayers = Math.min(12, 4 + Math.ceil(n * 0.8));
+      return Math.min(15, baseByPlayers + (mode.moraleBonus || 0));
+    }
+
+    // Số người chơi chưa bị trục xuất hiện còn trong Colony
+    function getNonExiledCount(room) {
+      return Math.max(1, (room?.players || []).filter(p => !p.exiled).length);
+    }
+
+    function countAllBarricades(room) {
+      if (!room?.game) return 0;
+      const gBars = (room.game.gates || []).reduce((s, gt) => s + (gt.barricades || 0), 0);
+      const lBars = LOC_DEFS.reduce((s, ld) => s + (room.game.locations?.[ld.id]?.barricades || 0), 0);
+      return gBars + lBars;
+    }
+
+    function countAllEquippedGear(room) {
+      let total = 0;
+      (room?.players || []).forEach(p => {
+        (p.survivors || []).forEach(s => {
+          if (!s.dead) total += (s.gear || []).length;
+        });
+      });
+      return total;
+    }
+
+    function countAllAliveSurvivors(room) {
+      let total = 0;
+      (room?.players || []).forEach(p => {
+        total += (p.survivors || []).filter(s => !s.dead).length;
+      });
+      return total;
+    }
+
+    function pickRandomObjective(modeId, n) {
+      const mode = getGameModeDef(modeId);
+      const tpl = mode.objectives[randInt(0, mode.objectives.length - 1)];
+      const built = tpl.build(n);
+      return {
+        id: tpl.id,
+        modeId: mode.id,
+        modeLabel: `${mode.emoji} ${mode.label}`,
+        title: tpl.title,
+        ...built
+      };
+    }
+
+    function evaluateMainObjective(room) {
+      const g = room?.game;
+      if (!g) return { completed: false, progressText: '' };
+      const obj = g.mainObjective || {
+        id: 'm_purge',
+        title: 'Thanh Trừng Bầy Xác Sống',
+        targetKills: g.killTarget || 12,
+        desc: `Tiêu diệt tổng cộng ${g.killTarget || 12} Zombie.`
+      };
+      const aliveMorale = g.morale > 0;
+      const bars = countAllBarricades(room);
+      const gears = countAllEquippedGear(room);
+      const aliveSurvs = countAllAliveSurvivors(room);
+      const crises = g.crisesPassed || 0;
+
+      if (obj.id === 'q_purge' || obj.id === 'm_purge' || obj.id === 'l_purge' || obj.id === 's_purge') {
+        const tk = obj.targetKills || g.killTarget;
+        return {
+          completed: aliveMorale && g.kills >= tk,
+          progressText: `🧟 ${g.kills} / ${tk}`
+        };
+      }
+      if (obj.id === 'q_barricade') {
+        return {
+          completed: aliveMorale && bars >= obj.targetBarricades,
+          progressText: `🚧 ${bars} / ${obj.targetBarricades} Rào chắn`
+        };
+      }
+      if (obj.id === 'q_stockpile') {
+        return {
+          completed: aliveMorale && g.foodSupply >= obj.targetFood,
+          progressText: `🥫 ${g.foodSupply} / ${obj.targetFood} Lương thực`
+        };
+      }
+      if (obj.id === 'm_crisis') {
+        return {
+          completed: aliveMorale && crises >= obj.targetCrises && g.kills >= obj.targetKills,
+          progressText: `⚠️ ${crises}/${obj.targetCrises} KH • 🧟 ${g.kills}/${obj.targetKills}`
+        };
+      }
+      if (obj.id === 'm_gear') {
+        return {
+          completed: aliveMorale && gears >= obj.targetGear && g.kills >= obj.targetKills,
+          progressText: `🎒 ${gears}/${obj.targetGear} Trang bị • 🧟 ${g.kills}/${obj.targetKills}`
+        };
+      }
+      if (obj.id === 'l_survive') {
+        const finishedAll = g.round > g.maxRounds;
+        return {
+          completed: finishedAll && g.morale >= obj.minMorale && crises >= obj.targetCrises,
+          progressText: `⏳ Vòng ${Math.min(g.round, g.maxRounds)}/${g.maxRounds} • ⚠️ ${crises}/${obj.targetCrises} KH • ❤️ ${g.morale}/${obj.minMorale}+`
+        };
+      }
+      if (obj.id === 'l_fortress') {
+        return {
+          completed: aliveMorale && g.kills >= obj.targetKills && bars >= obj.targetBarricades && g.waste <= obj.maxWaste,
+          progressText: `🧟 ${g.kills}/${obj.targetKills} • 🚧 ${bars}/${obj.targetBarricades} • 🗑️ ${g.waste}≤${obj.maxWaste}`
+        };
+      }
+      if (obj.id === 's_legend') {
+        return {
+          completed: g.morale >= obj.minMorale && crises >= obj.targetCrises && g.kills >= obj.targetKills,
+          progressText: `⚠️ ${crises}/${obj.targetCrises} KH • 🧟 ${g.kills}/${obj.targetKills} • ❤️ ${g.morale}/${obj.minMorale}+`
+        };
+      }
+      if (obj.id === 's_rebuild') {
+        return {
+          completed: aliveMorale && g.kills >= obj.targetKills && g.foodSupply >= obj.targetFood && aliveSurvs >= obj.targetAliveSurvs,
+          progressText: `🧟 ${g.kills}/${obj.targetKills} • 🥫 ${g.foodSupply}/${obj.targetFood} • 👥 ${aliveSurvs}/${obj.targetAliveSurvs} NV`
+        };
+      }
+      return { completed: false, progressText: `🧟 ${g.kills}` };
     }
 
     function showToast(msg, tone = 'sky') {
@@ -923,6 +1215,7 @@
         hostUid,
         status: 'lobby',
         betrayerSetting: 'auto',
+        gameMode: 'medium',
         createdAt: Date.now(),
         players,
         chat: [],
@@ -1299,6 +1592,15 @@
       persistRoom(next);
     }
 
+    function setGameMode(modeId) {
+      if (!roomData || roomData.status !== 'lobby') return;
+      if (!isOfflineMode && roomData.hostUid !== myUid) return;
+      if (!GAME_MODES[modeId]) return;
+      const next = deepClone(roomData);
+      next.gameMode = modeId;
+      persistRoom(next);
+    }
+
     function changeMyColor(colorId) {
       if (!roomData || roomData.status !== 'lobby') return;
       if (roomData.players.some(p => p.colorId === colorId && p.uid !== myUid)) return;
@@ -1378,14 +1680,14 @@
     }
 
     function buildLocationDeck(locId) {
-      // Đủ 30 lá bài mỗi khu vực với 5 nhóm vật phẩm chính đặc trưng
+      // Đủ 50 lá bài mỗi khu vực với 5 nhóm vật phẩm chính đặc trưng
       const distributions = {
-        police:   { weapon: 7, gear: 6, tool: 6, fuel: 5, recruit: 4, food: 2 },
-        grocery:  { food: 9, med: 6, tool: 5, gear: 4, event: 4, fuel: 2 },
-        school:   { food: 7, tool: 6, recruit: 6, med: 5, event: 4, gear: 2 },
-        gas:      { fuel: 9, tool: 6, weapon: 5, gear: 4, food: 4, event: 2 },
-        hospital: { med: 9, gear: 6, event: 5, recruit: 4, food: 4, tool: 2 },
-        library:  { event: 8, gear: 6, tool: 5, recruit: 5, med: 4, food: 2 }
+        police:   { weapon: 12, gear: 10, tool: 10, fuel: 8,  recruit: 6, food: 4 },
+        grocery:  { food: 15,   med: 10,  tool: 8,  gear: 7,  event: 6,   fuel: 4 },
+        school:   { food: 12,   tool: 10, recruit: 10, med: 8, event: 6,  gear: 4 },
+        gas:      { fuel: 15,   tool: 10, weapon: 8, gear: 7, food: 6,    event: 4 },
+        hospital: { med: 15,    gear: 10, event: 8, recruit: 7, food: 6,  tool: 4 },
+        library:  { event: 13,  gear: 10, tool: 9,  recruit: 8, med: 6,   food: 4 }
       };
       const dist = distributions[locId] || distributions.grocery;
       const cards = [];
@@ -1400,8 +1702,8 @@
           }
         }
       });
-      while (cards.length < 30) cards.push(makeCardByType('food'));
-      return shuffle(cards.slice(0, 30));
+      while (cards.length < 50) cards.push(makeCardByType('food'));
+      return shuffle(cards.slice(0, 50));
     }
 
     function computeNextTurnPair(players, startIdx) {
@@ -1549,19 +1851,29 @@
       const crIdx = randInt(0, CRISIS_DECK.length - 1);
       const activePair = computeNextTurnPair(next.players, 0);
       const maxExiles = numBetrayers > 0 ? numBetrayers + 1 : 2;
+      const modeDef = getGameModeDef(next.gameMode || 'medium');
+      const mainObjective = pickRandomObjective(modeDef.id, n);
+      const startMorale = getInitialMorale(n, modeDef.id);
+      const maxMorale = Math.max(12, startMorale + 3);
+      const nonExiledCount = getNonExiledCount(next);
 
       next.status = 'playing';
       next.chat = [];
       next.game = {
         id: 'g_' + Date.now(),
+        modeId: modeDef.id,
+        modeLabel: `${modeDef.emoji} ${modeDef.label}`,
+        mainObjective,
         round: 1,
-        maxRounds: 6,
-        morale: Math.min(8, 4 + Math.floor(n / 2)),
+        maxRounds: modeDef.rounds,
+        morale: startMorale,
+        maxMorale,
         foodSupply: n + 2,
         waste: 0,
         helpless: 1,
         kills: 0,
-        killTarget: n * 3 + 3,
+        crisesPassed: 0,
+        killTarget: mainObjective.targetKills || (n * 3 + 3),
         survivorCount: n - numBetrayers,
         betrayerCount: numBetrayers,
         exileCount: 0,
@@ -1577,7 +1889,7 @@
         crisis: {
           card: CRISIS_DECK[crIdx],
           deckIdx: crIdx,
-          requiredCount: Math.max(2, Math.ceil(n * 0.6)),
+          requiredCount: nonExiledCount,
           contributions: []
         },
         vote: null,
@@ -1590,7 +1902,7 @@
         winReason: ''
       };
 
-      addLog(next, `❄️ Ván sinh tồn bắt đầu với ${n} người chơi (${n - numBetrayers} Dân, ${numBetrayers} Sói). Mục tiêu: diệt ${next.game.killTarget} Zombie!`, '#38bdf8');
+      addLog(next, `❄️ Ván sinh tồn [${modeDef.emoji} ${modeDef.label} • ${modeDef.rounds} vòng] bắt đầu với ${n} người chơi (${n - numBetrayers} Dân, ${numBetrayers} Sói • Morale: ${startMorale}). Nhiệm vụ: "${mainObjective.title}"!`, '#38bdf8');
       if (n >= 5) {
         addLog(next, `⚡ Chế độ đi lượt song song kích hoạt (≥5 người): 2 người đi cùng lúc mỗi lượt!`, '#a855f7');
       }
@@ -1645,15 +1957,16 @@
         addLog(room, `☠️ KẾT THÚC: ${g.winReason}`, '#ef4444');
         return;
       }
-      if (g.kills >= g.killTarget) {
+      const objRes = evaluateMainObjective(room);
+      if (objRes.completed) {
         g.winner = 'survivor';
-        g.winReason = `Cả nhóm đã thanh trừng đủ ${g.kills}/${g.killTarget} Zombie và giữ vững Khu Trú Ẩn!`;
+        g.winReason = `Cả nhóm đã hoàn thành nhiệm vụ "${g.mainObjective?.title || 'Chính'}" (${objRes.progressText}) và giữ vững Khu Trú Ẩn!`;
         addLog(room, `🏆 CHIẾN THẮNG: ${g.winReason}`, '#10b981');
         return;
       }
       if (g.round > g.maxRounds) {
         g.winner = 'zombie';
-        g.winReason = `Đã hết ${g.maxRounds} vòng nhưng chưa tiêu diệt đủ ${g.killTarget} Zombie (${g.kills}/${g.killTarget})!`;
+        g.winReason = `Đã hết ${g.maxRounds} vòng nhưng chưa hoàn thành nhiệm vụ "${g.mainObjective?.title || 'Chính'}" (${objRes.progressText})!`;
         addLog(room, `🧟 HẾT GIỜ: ${g.winReason}`, '#ef4444');
       }
     }
@@ -1670,17 +1983,34 @@
       };
       addLog(room, `💀 ${surv.name} (${player.name}) đã HY SINH vì ${cause}! (-1 Morale)`, '#ef4444');
 
-      // Chuẩn luật gốc: Nếu người chơi không còn nhân vật nào sống, tự động chiêu mộ 1 nhân vật thay thế để tiếp tục chơi
-      const stillAlive = player.survivors.some(s => !s.dead);
-      if (!stillAlive && room.game.morale > 0 && Array.isArray(room.game.remainingPool) && room.game.remainingPool.length > 0) {
-        const repTpl = room.game.remainingPool.shift();
-        const repSurv = makeRuntimeSurvivor(repTpl);
-        if (player.exiled) {
-          const openLoc = LOC_DEFS.find(ld => getAliveSurvivorsAt(room, ld.id).length < getLocCaps(ld.id, room.players.length).maxSurv) || LOC_DEFS[0];
-          repSurv.loc = openLoc.id;
+      const aliveCount = player.survivors.filter(s => !s.dead).length;
+      if (aliveCount > 0) {
+        // Còn nhân vật sống: giảm Xúc xắc Hành động xuống bằng (1 mặc định + số NV còn sống)
+        const targetDice = 1 + aliveCount;
+        while (player.dice.length > targetDice) {
+          const usedIdx = player.dice.findIndex(d => d.used);
+          if (usedIdx >= 0) player.dice.splice(usedIdx, 1);
+          else player.dice.pop();
         }
-        player.survivors.push(repSurv);
-        addLog(room, `🆕 ${player.name} mất toàn bộ nhân vật nên đón ngay nhân vật tiếp viện: ${repSurv.name} (${repSurv.role})!`, '#38bdf8');
+        addLog(room, `🎲 ${player.name} còn ${aliveCount} nhân vật sống → Xúc xắc Hành động giảm còn ${player.dice.length} viên (1 mặc định + ${aliveCount} NV).`, '#f59e0b');
+      } else if (room.game.morale > 0) {
+        // Chết toàn bộ nhân vật: nhận 2 nhân vật mới từ bộ bài và reset Xúc xắc Hành động lại là 3 viên!
+        const newNames = [];
+        for (let k = 0; k < 2; k++) {
+          if (Array.isArray(room.game.remainingPool) && room.game.remainingPool.length > 0) {
+            const repTpl = room.game.remainingPool.shift();
+            const repSurv = makeRuntimeSurvivor(repTpl);
+            if (player.exiled) {
+              const openLoc = LOC_DEFS.find(ld => getAliveSurvivorsAt(room, ld.id).length < getLocCaps(ld.id, room.players.length).maxSurv) || LOC_DEFS[0];
+              repSurv.loc = openLoc.id;
+            }
+            player.survivors.push(repSurv);
+            newNames.push(`${repSurv.name} (${repSurv.role})`);
+          }
+        }
+        const newAlive = player.survivors.filter(s => !s.dead).length;
+        player.dice = rollActionDice(Math.max(2, newAlive));
+        addLog(room, `🆕 ${player.name} mất toàn bộ nhân vật nên nhận ngay ${newNames.length} nhân vật mới (${newNames.join(', ')}) và reset Xúc xắc Hành động về ${player.dice.length} viên!`, '#38bdf8');
       }
 
       checkGameOverConditions(room);
@@ -2017,6 +2347,7 @@
 
       addLog(next, `🚧 ${surv.name} (${me.name}) dựng 1 Rào chắn tại ${label}${freeSkill ? ' (Kỹ năng miễn Xúc xắc)' : ''}.`, getColor(me.colorId).hex);
       showToast(`🚧 Đã dựng 1 Rào chắn tại ${label}!`, 'emerald');
+      checkGameOverConditions(next);
       closeModal();
       persistRoom(next);
     }
@@ -2215,6 +2546,7 @@
       next.game.waste -= amt;
       addLog(next, `🧹 ${surv.name} (${me.name}) dọn sạch ${amt} Rác tại Khu Trú Ẩn (còn ${next.game.waste}).`, getColor(me.colorId).hex);
       showToast(`🧹 Đã dọn ${amt} Rác!`, 'emerald');
+      checkGameOverConditions(next);
       persistRoom(next);
     }
 
@@ -2254,12 +2586,14 @@
         p.hand.splice(idx, 1);
         addLog(next, `🥫 ${p.name} nạp +${gain} Lương thực vào Kho chung (+1 Rác).`, getColor(p.colorId).hex);
         showToast(`🥫 +${gain} Lương thực vào Kho!`, 'emerald');
+        checkGameOverConditions(next);
       } else if (card.type === 'tool') {
         const cleaned = Math.min(next.game.waste, 3);
         next.game.waste -= cleaned;
         p.hand.splice(idx, 1);
         addLog(next, `🔧 ${p.name} dùng Bộ dụng cụ dọn sạch ${cleaned} Rác tại Khu Trú Ẩn.`, getColor(p.colorId).hex);
         showToast(`🔧 Đã dọn ${cleaned} Rác!`, 'emerald');
+        checkGameOverConditions(next);
       } else if (card.type === 'weapon') {
         const alive = p.survivors.filter(s => !s.dead);
         let killedAt = null;
@@ -2284,6 +2618,7 @@
         const kind = card.recruitKind || 1;
         const extraHelpless = kind === 3 ? 2 : (kind === 2 ? 1 : 0);
         let joinedSurvName = null;
+        let bonusDieVal = null;
         if (next.game.remainingPool.length > 0) {
           const newTpl = next.game.remainingPool.shift();
           const newSurv = makeRuntimeSurvivor(newTpl);
@@ -2293,6 +2628,9 @@
           }
           p.survivors.push(newSurv);
           joinedSurvName = `${newSurv.name} (${newSurv.role})`;
+          // Nhận ngay +1 viên Xúc xắc Hành động vĩnh viễn ngay tại lượt này!
+          bonusDieVal = randInt(1, 6);
+          p.dice.push({ val: bonusDieVal, used: false });
         }
         if (extraHelpless > 0) {
           next.game.helpless = (next.game.helpless || 0) + extraHelpless;
@@ -2303,17 +2641,19 @@
         next.game.waste += 1;
         p.hand.splice(idx, 1);
         const descMsg = [
-          joinedSurvName ? `1 Nhân vật mới: ${joinedSurvName}` : null,
+          joinedSurvName ? `1 Nhân vật mới: ${joinedSurvName} (+1 🎲 Xúc xắc vĩnh viễn [${bonusDieVal}] ngay lượt này)` : null,
           extraHelpless > 0 ? `+${extraHelpless} Dân đen ở Khu Trú Ẩn` : null
         ].filter(Boolean).join(' và ');
         addLog(next, `🤝 ${p.name} dùng "${card.name}": đón ${descMsg} (+1 Rác)!`, getColor(p.colorId).hex);
         showToast(`🤝 Đã đón ${descMsg}!`, 'emerald');
+        checkGameOverConditions(next);
       } else {
-        next.game.morale = Math.min(10, next.game.morale + 1);
+        next.game.morale = Math.min(next.game.maxMorale || 15, next.game.morale + 1);
         next.game.waste += 1;
         p.hand.splice(idx, 1);
         addLog(next, `⚡ ${p.name} dùng lá Sự kiện "Đoàn kết sinh tồn": +1 Morale (+1 Rác)!`, getColor(p.colorId).hex);
         showToast('⚡ +1 Morale cho Khu Trú Ẩn!', 'emerald');
+        checkGameOverConditions(next);
       }
 
       persistRoom(next);
@@ -2388,6 +2728,7 @@
       me.hand.splice(cIdx, 1);
       addLog(next, `🎒 ${me.name} trang bị ${card.gearEmoji || ''} ${card.name} cho ${surv.name} (${targetP.name}).`, getColor(me.colorId).hex);
       showToast(`🎒 Đã trang bị ${card.name} cho ${surv.name} (${targetP.name})!`, 'emerald');
+      checkGameOverConditions(next);
       closeModal();
       persistRoom(next);
     }
@@ -2551,14 +2892,16 @@
         addLog(room, `🚫 KẾT QUẢ BỎ PHIẾU (${yes} Đồng ý / ${no} Phản đối): ${target.name} đã bị TRỤC XUẤT! (Lần trục xuất: ${room.game.exileCount}/${maxEx})`, '#ef4444');
         room.game.survivorCount = room.players.filter(p => !p.exiled && p.role !== 'betrayer').length;
         room.game.betrayerCount = room.players.filter(p => !p.exiled && p.role === 'betrayer').length;
+        // Cập nhật lại yêu cầu Khủng hoảng = số người chơi chưa bị trục xuất ở Colony
+        if (room.game.crisis) {
+          room.game.crisis.requiredCount = getNonExiledCount(room);
+        }
 
         // Luật: 1 Sói = 2 lần, 2 Sói = 3 lần — nếu trục nhầm đủ giới hạn toàn Dân -> Morale về 0 & thua ngay
         if (room.game.wrongExileCount >= maxEx) {
           room.game.morale = 0;
-          const hasWolfWinner = room.players.some(p => p.role === 'betrayer' && (!p.exiled || evaluateExileMission(p, room)));
-          room.game.winner = hasWolfWinner ? 'betrayer' : 'zombie';
-          room.game.winReason = `Đã trục xuất nhầm ${room.game.wrongExileCount}/${maxEx} người không phải Sói! Khu Trú Ẩn sụp đổ niềm tin — Tinh thần (Morale) tụt về 0!`;
-          addLog(room, `☠️ TRỤC XUẤT NHẦM ${room.game.wrongExileCount}/${maxEx} LẦN TOÀN DÂN VÔ TỘI! Morale lập tức tụt về 0 — Phe Dân THUA CUỘC!`, '#ef4444');
+          addLog(room, `☠️ TRỤC XUẤT NHẦM ${room.game.wrongExileCount}/${maxEx} LẦN TOÀN DÂN THƯỜNG! Tinh thần (Morale) lập tức tụt về 0!`, '#ef4444');
+          checkGameOverConditions(room);
         }
       } else {
         addLog(room, `⚖️ KẾT QUẢ BỎ PHIẾU (${yes} Đồng ý / ${no} Phản đối): ${v.targetName} được giữ lại Khu Trú Ẩn.`, '#10b981');
@@ -2674,20 +3017,22 @@
         steps.push({ text: `2. 🗑️ Kiểm tra Rác thải: Có ${g.waste} Rác (< 10) — An toàn.`, moraleDelta: 0 });
       }
 
-      // Bước 3: Giải quyết Khủng hoảng
+      // Bước 3: Giải quyết Khủng hoảng (yêu cầu = số người chơi chưa bị trục xuất ở Colony)
       const m3Before = g.morale;
       const cr = g.crisis;
+      cr.requiredCount = getNonExiledCount(room);
       let score = 0;
       cr.contributions.forEach(c => {
         score += (c.type === cr.card.requiredType ? 1 : -1);
       });
       if (score >= cr.requiredCount) {
+        g.crisesPassed = (g.crisesPassed || 0) + 1;
         const bonus = score >= cr.requiredCount + 2 ? 1 : 0;
-        if (bonus) g.morale = Math.min(10, g.morale + 1);
-        steps.push({ text: `3. ⚠️ Khủng hoảng "${cr.card.title}": VƯỢT QUA (${score}/${cr.requiredCount})${bonus ? ' — Vượt mức xuất sắc!' : '.'}`, moraleDelta: g.morale - m3Before });
+        if (bonus) g.morale = Math.min(g.maxMorale || 15, g.morale + 1);
+        steps.push({ text: `3. ⚠️ Khủng hoảng "${cr.card.title}": VƯỢT QUA (${score}/${cr.requiredCount} người chưa trục xuất)${bonus ? ' — Vượt mức xuất sắc!' : '.'}`, moraleDelta: g.morale - m3Before });
       } else {
         g.morale = Math.max(0, g.morale - 2);
-        steps.push({ text: `3. ⚠️ Khủng hoảng "${cr.card.title}": THẤT BẠI (${score}/${cr.requiredCount})!`, moraleDelta: g.morale - m3Before });
+        steps.push({ text: `3. ⚠️ Khủng hoảng "${cr.card.title}": THẤT BẠI (${score}/${cr.requiredCount} người chưa trục xuất)!`, moraleDelta: g.morale - m3Before });
       }
 
       // Bước 4: Thêm Zombie (2 người ở Colony = 1 Zombie ở Cổng; tràn Cổng giết Dân đen trước rồi mới giết Ảnh hưởng nhỏ nhất) + Tung đồng xu Tiếng ồn
@@ -2767,22 +3112,33 @@
 
       // Bước 5: Kiểm tra Mục tiêu Chính
       checkGameOverConditions(room);
-      steps.push({ text: `5. 🎯 Kiểm tra Mục tiêu: Đã diệt ${g.kills}/${g.killTarget} Zombie • Morale: ${g.morale}.`, moraleDelta: 0 });
+      const objProg5 = evaluateMainObjective(room);
+      steps.push({ text: `5. 🎯 Kiểm tra Nhiệm vụ "${g.mainObjective?.title || 'Chính'}": ${objProg5.progressText} • Morale: ${g.morale}.`, moraleDelta: 0 });
 
       if (g.winner) {
         steps.push({ text: `6. 🏁 Ván đấu đã kết thúc ngay sau Vòng ${finishedRound}!`, moraleDelta: 0 });
         steps.push({ text: `7. 🏆 Chuyển sang bảng Tổng kết kết quả trận đấu.`, moraleDelta: 0 });
+      } else if (finishedRound >= g.maxRounds) {
+        // Kết thúc vòng cuối của chế độ chơi
+        g.round += 1;
+        checkGameOverConditions(room);
+        if (g.winner === 'survivor') {
+          steps.push({ text: `6. 🏁 Hoàn thành trọn vẹn ${g.maxRounds} vòng — Nhiệm vụ "${g.mainObjective?.title || 'Chính'}" THÀNH CÔNG!`, moraleDelta: 0 });
+        } else {
+          steps.push({ text: `6. ⏳ Đã hết trọn ${g.maxRounds} vòng nhưng chưa hoàn thành Nhiệm vụ "${g.mainObjective?.title || 'Chính'}"!`, moraleDelta: 0 });
+        }
+        steps.push({ text: `7. 🏆 Chuyển sang bảng Tổng kết kết quả trận đấu.`, moraleDelta: 0 });
       } else {
-        // Bước 6: Tăng Vòng & Khủng hoảng mới
+        // Bước 6: Tăng Vòng & Khủng hoảng mới (yêu cầu = số người chưa bị trục xuất ở Colony)
         g.round += 1;
         const nextCrIdx = (cr.deckIdx + 1) % CRISIS_DECK.length;
         g.crisis = {
           card: CRISIS_DECK[nextCrIdx],
           deckIdx: nextCrIdx,
-          requiredCount: Math.max(2, Math.ceil(n * 0.6)),
+          requiredCount: getNonExiledCount(room),
           contributions: []
         };
-        steps.push({ text: `6. ⏳ Sang Vòng ${Math.min(g.round, g.maxRounds)}/${g.maxRounds} — Khủng hoảng mới: "${g.crisis.card.title}".`, moraleDelta: 0 });
+        steps.push({ text: `6. ⏳ Sang Vòng ${Math.min(g.round, g.maxRounds)}/${g.maxRounds} — Khủng hoảng mới: "${g.crisis.card.title}" (cần ${g.crisis.requiredCount} lá).`, moraleDelta: 0 });
 
         // Bước 7: Chuyền cờ Đi Đầu (🚩) sang bên trái & Tung lại Xúc xắc (đặt cặp đi đầu nếu ≥5 người)
         g.firstPlayerIdx = (g.firstPlayerIdx + 1) % n;
@@ -2915,6 +3271,8 @@
             die.used = true;
             openGate.barricades += 1;
             addLog(next, `🚧 ${s.name} (${bot.name}) dựng Rào chắn tại Cổng ${openGate.id}.`, colHex);
+            checkGameOverConditions(next);
+            if (g.winner) break;
           }
         } else {
           const loc = g.locations[s.loc];
@@ -3114,18 +3472,25 @@
     function showPreGameBriefing(me, g) {
       const wolves = roomData.players.filter(p => p.role === 'betrayer');
       const isWolf = me.role === 'betrayer';
+      const obj = g.mainObjective || { title: 'Thanh Trừng Bầy Xác Sống', desc: `Diệt ${g.killTarget} Zombie trước hết ${g.maxRounds} vòng.` };
       showModal(`
         <div class="space-y-4">
           <div class="text-center space-y-1">
             <div class="text-3xl">❄️</div>
-            <h3 class="font-display text-3xl text-sky-300">THÔNG BÁO ĐẦU VÁN — PHÂN CHIA PHE</h3>
-            <p class="text-xs text-slate-400">Tổng cộng ${roomData.players.length} người chơi • Mục tiêu chung: Diệt ${g.killTarget} Zombie trước hết ${g.maxRounds} vòng</p>
+            <h3 class="font-display text-3xl text-sky-300">THÔNG BÁO ĐẦU VÁN — ${esc(g.modeLabel || '⚖️ Trung Bình').toUpperCase()}</h3>
+            <p class="text-xs text-slate-400">Tổng cộng ${roomData.players.length} người chơi • ${g.maxRounds} vòng • Morale khởi điểm: ${g.morale}</p>
+          </div>
+
+          <div class="p-3 rounded-xl bg-sky-950/60 border border-sky-500/50 text-left">
+            <div class="text-[11px] font-bold uppercase text-sky-300">🎯 Nhiệm vụ chính ngẫu nhiên (${esc(g.modeLabel || 'Trung Bình')})</div>
+            <div class="font-bold text-sm text-white mt-0.5">${esc(obj.title)}</div>
+            <div class="text-xs text-slate-200 mt-0.5">${esc(obj.desc)}</div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 text-center">
             <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40">
               <div class="text-2xl font-display text-emerald-300">🛡️ ${g.survivorCount} DÂN</div>
-              <div class="text-[11px] text-slate-300">Hợp tác diệt ${g.killTarget} Zombie & giữ Morale &gt; 0</div>
+              <div class="text-[11px] text-slate-300">Hoàn thành Nhiệm vụ chính &amp; giữ Morale &gt; 0</div>
             </div>
             <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40">
               <div class="text-2xl font-display text-rose-300">🐺 ${g.betrayerCount} SÓI</div>
@@ -3422,10 +3787,16 @@
       if (tab === 'crisis') {
         return `
           <div class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
-            <div class="p-3 rounded-xl bg-sky-950/50 border border-sky-500/40 text-xs text-sky-100">
-              <b>🎯 Mục Tiêu Chính: Thanh trừng bầy xác sống</b><br/>
-              Tiêu diệt đủ số Zombie mục tiêu (tự động scale: <code>Số người × 3 + 3</code>) trước khi hết 6 vòng và giữ Tinh thần (Morale) &gt; 0.
+            <div class="p-3 rounded-xl bg-sky-950/50 border border-sky-500/40 text-xs text-sky-100 space-y-1.5">
+              <div class="font-bold text-sky-300">🎯 4 Chế Độ Chơi &amp; 12 Nhiệm Vụ Chính Ngẫu Nhiên</div>
+              ${Object.values(GAME_MODES).map(m => `
+                <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80">
+                  <div class="font-bold text-white">${m.emoji} ${m.label} (${m.rounds} vòng):</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">${m.objectives.map(o => `• <b>${o.title}</b>`).join(' ')}</div>
+                </div>
+              `).join('')}
             </div>
+            <div class="text-xs font-bold text-amber-300 pt-1">⚠️ Các lá Khủng hoảng (Yêu cầu = Số người chưa bị trục xuất ở Colony):</div>
             ${CRISIS_DECK.map(c => {
               const meta = TYPE_META[c.requiredType];
               return `
@@ -3502,18 +3873,17 @@
         <div class="space-y-2.5 text-xs text-slate-200 max-h-[60vh] overflow-y-auto pr-1 leading-relaxed">
           <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40">
             <div class="font-bold text-emerald-300 mb-1">🎯 Mục tiêu trong 30 giây</div>
-            <p>• <b>Phe Dân (🛡️):</b> Hợp tác tiêu diệt đủ số Zombie mục tiêu trước hết 6 vòng và giữ <b>Tinh thần (Morale) &gt; 0</b>.</p>
-            <p>• <b>Kẻ Phản Bội / Sói (🐺):</b> Giả dạng Dân, âm thầm phá Khủng hoảng hoặc tạo hỗn loạn để kéo <b>Morale về 0</b>.</p>
+            <p>• <b>4 Chế độ chơi:</b> Nhanh (4 vòng), Trung Bình (6 vòng), Dài (8 vòng), Siêu Dài (10 vòng) — mỗi chế độ chọn ngẫu nhiên 1 trong 3 Nhiệm vụ riêng.</p>
+            <p>• <b>Phe Dân (🛡️):</b> Hợp tác hoàn thành Nhiệm vụ chính và giữ <b>Tinh thần (Morale) &gt; 0</b>. <b>Phe Sói (🐺):</b> Phá hoại kéo <b>Morale về 0</b>.</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
-            <div class="font-bold text-sky-300 mb-1">🎲 Trong lượt của bạn (2 phút)</div>
-            <p>1. Chọn 1 viên <b>Xúc xắc Hành động</b> ở tab <b>🎒 Nhân vật &amp; Bài</b> (từ 5 người trở lên: 2 người đi lượt song song cùng lúc).</p>
-            <p>2. Hành động: <b>🏃 Di chuyển</b> (tối đa 1 lần/lượt mỗi NV; dùng ⛽ Xăng miễn lắc Rủi ro), <b>⚔️ Tấn công</b>, <b>🔍 Tìm kiếm</b> (có thể tạo +1 Tiếng ồn để tìm tiếp, tối đa 4 lần), <b>🚧 Rào chắn</b> hoặc <b>🧹 Dọn Rác</b>.</p>
-            <p>3. Bỏ úp bài vào <b>⚠️ Khủng hoảng</b> rồi bấm <b>Kết thúc lượt →</b>.</p>
+            <div class="font-bold text-sky-300 mb-1">🎲 Xúc Xắc, Chiêu Mộ &amp; Hy Sinh</div>
+            <p>• Mỗi người có <b>1 Xúc xắc mặc định + 1 Xúc xắc cho mỗi nhân vật đang sống</b>. Chiêu mộ <b>Cư dân mới</b> sẽ nhận ngay <b>+1 Xúc xắc vĩnh viễn</b> ngay tại lượt đó.</p>
+            <p>• Nếu 1 nhân vật chết: giảm ngay 1 Xúc xắc (VD còn 1 NV → còn 2 Xúc xắc). Nếu chết sạch toàn bộ nhân vật: nhận ngay <b>2 nhân vật mới</b> từ bộ bài và <b>reset lại 3 Xúc xắc</b>!</p>
           </div>
           <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/40">
-            <div class="font-bold text-amber-300 mb-1">📋 Cuối vòng &amp; Trục xuất</div>
-            <p>• Cuối vòng chạy <b>Xét duyệt 7 bước</b>: 2 người ăn 1 thức ăn (thiếu thì thành -1 mỗi vòng, tối đa -10), 2 người ở Colony = 1 Zombie ở Cổng (tràn Cổng giết Dân đen trước), tung đồng xu Tiếng ồn (🟢 Xanh an toàn / 🔴 Đỏ ra Zombie).</p>
+            <div class="font-bold text-amber-300 mb-1">📋 Khủng hoảng, Cuối vòng &amp; Trục xuất</div>
+            <p>• <b>Khủng hoảng:</b> Số lá cần đóng góp = <b>số người chơi chưa bị trục xuất ở Colony</b>. Mỗi khu ngoài có <b>50 lá bài</b>.</p>
             <p>• <b>Giới hạn Trục xuất:</b> 1 Sói (3–7 người) = 2 lần, 2 Sói (8–10 người) = 3 lần. Trục nhầm đủ số lần toàn Dân = <b>Morale về 0 &amp; Thua ngay!</b></p>
           </div>
         </div>
@@ -3522,24 +3892,25 @@
       const fullHtml = `
         <div class="space-y-2.5 text-xs text-slate-200 max-h-[60vh] overflow-y-auto pr-1 leading-relaxed">
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
-            <div class="font-bold text-sky-300 mb-1">1. Bản Đồ 6 Cổng, 30 Lá Bài/Khu &amp; Đi Lượt Song Song</div>
-            <p>• <b>2–5 người:</b> Căn cứ 24 chỗ (6 Cổng, 3 Zom/Cổng). <b>6–7 người:</b> 32 chỗ (4 Zom/Cổng). <b>8–10 người:</b> 44 chỗ (5 Zom/Cổng).</p>
-            <p>• Mỗi khu vực ngoài có <b>30 lá bài</b> với 5 nhóm vật phẩm chính. Khi phòng có <b>từ 5 người trở lên</b>, Người cầm cờ 🚩 và người kế bên đi lượt <b>cùng lúc</b>, sau đó chuyển sang 2 người tiếp theo.</p>
+            <div class="font-bold text-sky-300 mb-1">1. Bản Đồ 6 Cổng, 50 Lá Bài/Khu &amp; 4 Chế Độ Chơi</div>
+            <p>• <b>4 Chế độ chơi:</b> Nhanh (4 vòng), Trung Bình (6 vòng), Dài (8 vòng), Siêu Dài (10 vòng) — mỗi chế độ có 3 nhiệm vụ ngẫu nhiên riêng, Morale khởi điểm tự động tăng theo số người chơi và độ dài ván.</p>
+            <p>• <b>2–5 người:</b> Căn cứ 24 chỗ (6 Cổng, 3 Zom/Cổng). <b>6–7 người:</b> 32 chỗ (4 Zom/Cổng). <b>8–10 người:</b> 44 chỗ (5 Zom/Cổng). Mỗi khu vực ngoài có <b>50 lá bài</b> với 5 nhóm vật phẩm chính. Phòng ≥5 người đi lượt song song 2 người cùng lúc.</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
-            <div class="font-bold text-emerald-300 mb-1">2. Di Chuyển, Tìm Kiếm Tiếng Ồn &amp; Cư Dân Mới</div>
+            <div class="font-bold text-emerald-300 mb-1">2. Di Chuyển, Tìm Kiếm Tiếng Ồn &amp; Cư Dân Mới (+1 Xúc Xắc Vĩnh Viễn)</div>
             <p>• Mỗi nhân vật chỉ được <b>Di chuyển tối đa 1 lần mỗi lượt</b>. Dùng <b>⛽ Can xăng</b> khi Di chuyển sẽ bỏ qua Xúc xắc Rủi ro.</p>
-            <p>• Khi <b>🔍 Tìm kiếm</b> ngoài Colony: không ưng lá vừa rút có thể tạo <b>+1 Tiếng ồn</b> để tìm tiếp (tối đa 4 Tiếng ồn/khu vực). Cuối vòng tung đồng xu Tiếng ồn: <b>🟢 Mặt Xanh</b> an toàn, <b>🔴 Mặt Đỏ</b> xuất hiện +1 Zombie!</p>
-            <p>• <b>Lá Cư dân mới</b> gồm 3 loại: 1 NV, 2 cư dân (1 NV + 1 Dân đen), hoặc 3 cư dân (1 NV + 2 Dân đen). <b>Dân đen</b> ở Colony không ai điều khiển, tính miệng ăn 2 người = 1 thức ăn và chết trước khi Zombie tràn Cổng.</p>
+            <p>• Khi <b>🔍 Tìm kiếm</b> ngoài Colony: có thể tạo <b>+1 Tiếng ồn</b> để tìm tiếp (tối đa 4 Tiếng ồn/khu vực). Cuối vòng tung đồng xu Tiếng ồn: <b>🟢 Mặt Xanh</b> an toàn, <b>🔴 Mặt Đỏ</b> xuất hiện +1 Zombie!</p>
+            <p>• <b>Lá Cư dân mới:</b> Khi đón thêm nhân vật điều khiển mới, bạn nhận ngay <b>+1 viên Xúc xắc Hành động vĩnh viễn ngay tại lượt đó</b>. <b>Dân đen</b> ở Colony không ai điều khiển, tính miệng ăn 2 người = 1 thức ăn và bị Zombie cắn đầu tiên khi tràn Cổng.</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
-            <div class="font-bold text-rose-300 mb-1">3. Xúc Xắc Rủi Ro 12 Mặt, Kho Thức Ăn Âm &amp; Hy Sinh</div>
+            <div class="font-bold text-rose-300 mb-1">3. Xúc Xắc Rủi Ro 12 Mặt, Kho Thức Ăn Âm &amp; Quy Tắc Hy Sinh</div>
             <p>• Xúc xắc 12 mặt công khai: 1–6 An toàn, 7–9 +1 Vết thương, 10–11 +1 Tê cóng, 12 Bị cắn chết ngay. Đủ 3 thương tích/tê cóng sẽ hy sinh (-1 Morale).</p>
-            <p>• <b>Kho Thức Ăn:</b> Nếu cuối vòng thiếu ăn hoặc = 0, kho sẽ tụt <b>-1 mỗi vòng</b> (dù thiếu bao nhiêu, tối đa <b>-10</b>). Dùng thẻ Lương thực sẽ +1 (VD: -2 dùng 1 thẻ → -1, dùng thêm 1 thẻ → 0).</p>
+            <p>• <b>Giảm &amp; Reset Xúc xắc khi chết:</b> Chết 1 nhân vật → giảm ngay Xúc xắc còn <code>1 mặc định + số NV sống</code> (VD: còn 1 NV → còn 2 viên). Nếu chết hết toàn bộ nhân vật → nhận ngay <b>2 nhân vật mới</b> từ bộ bài và <b>reset Xúc xắc lại là 3 viên</b>!</p>
+            <p>• <b>Kho Thức Ăn:</b> Nếu cuối vòng thiếu ăn hoặc = 0, kho tụt <b>-1 mỗi vòng</b> (tối đa <b>-10</b>). Dùng thẻ Lương thực sẽ +1 để gỡ dần.</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
-            <div class="font-bold text-amber-300 mb-1">4. Xét Duyệt 7 Bước Cuối Vòng</div>
-            <p>1) <b>Chi trả Lương thực</b> (2 người = 1 thức ăn; thiếu: kho -1 &amp; -1 Morale). 2) <b>Kiểm tra Rác</b> (10 Rác: -1 Morale). 3) <b>Chấm Khủng hoảng</b> (-2 Morale nếu thất bại). 4) <b>Zombie ập tới</b> (2 người ở Colony = 1 Zombie ở Cổng; tràn Cổng giết Dân đen trước rồi mới giết Ảnh hưởng thấp nhất) + <b>Roll đồng xu Tiếng ồn</b>. 5) <b>Kiểm tra Mục tiêu</b>. 6) <b>Sang vòng mới</b>. 7) <b>Chuyền cờ 🚩 sang bên trái</b>.</p>
+            <div class="font-bold text-amber-300 mb-1">4. Xét Duyệt 7 Bước Cuối Vòng &amp; Khủng Hoảng</div>
+            <p>1) <b>Chi trả Lương thực</b> (2 người = 1 thức ăn; thiếu: kho -1 &amp; -1 Morale). 2) <b>Kiểm tra Rác</b> (10 Rác: -1 Morale). 3) <b>Chấm Khủng hoảng</b> (yêu cầu = <b>số người chơi chưa bị trục xuất ở Colony</b>; thất bại: -2 Morale). 4) <b>Zombie ập tới</b> (2 người ở Colony = 1 Zombie ở Cổng; tràn Cổng giết Dân đen trước rồi mới giết Ảnh hưởng thấp nhất) + <b>Roll đồng xu Tiếng ồn</b>. 5) <b>Kiểm tra Nhiệm vụ chính</b>. 6) <b>Sang vòng mới</b>. 7) <b>Chuyền cờ 🚩 sang bên trái</b>.</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
             <div class="font-bold text-purple-300 mb-1">5. Số Sói, Giới Hạn Trục Xuất &amp; Kết Quả Thắng Thua</div>
@@ -3675,6 +4046,8 @@
       const civs = Math.max(0, n - wolves);
       const maxEx = wolves > 0 ? wolves + 1 : 2;
       const sc = getScaleConfig(n);
+      const modeDef = getGameModeDef(roomData.gameMode || 'medium');
+      const previewMorale = getInitialMorale(n, modeDef.id);
       const me = roomData.players.find(p => p.uid === myUid);
 
       return `
@@ -3697,13 +4070,39 @@
             </div>
           </div>
 
+          <!-- Chọn Chế độ chơi (Nhanh - Trung Bình - Dài - Siêu Dài) -->
+          <div class="glass-card rounded-2xl p-4 space-y-3 border-indigo-500/35">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sm text-indigo-300">🎮 Chế Độ Chơi &amp; 3 Nhiệm Vụ Ngẫu Nhiên</div>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/40 text-[11px] font-bold text-amber-300">❤️ Morale khởi điểm: ${previewMorale}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${Object.values(GAME_MODES).map(m => {
+                const active = modeDef.id === m.id;
+                return `
+                  <button ${isHost ? `onclick="setGameMode('${m.id}')"` : 'disabled'} class="p-2.5 rounded-xl border text-left transition ${active ? 'bg-indigo-600/90 border-white text-white shadow-lg' : isHost ? 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-900/60 border-slate-800 text-slate-400 cursor-not-allowed'}">
+                    <div class="font-bold text-xs">${m.emoji} ${m.label}</div>
+                    <div class="text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400'} mt-0.5">${m.rounds} vòng • 3 NV ngẫu nhiên</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800 text-[11px] text-slate-300 space-y-1">
+              <div class="font-bold text-sky-300">${modeDef.emoji} Chế độ ${modeDef.label} (${modeDef.rounds} vòng) — Khi bắt đầu sẽ chọn ngẫu nhiên 1 trong 3 nhiệm vụ:</div>
+              ${modeDef.objectives.map(o => {
+                const b = o.build(n);
+                return `<div>• <b class="text-white">${esc(o.title)}:</b> ${esc(b.desc)}</div>`;
+              }).join('')}
+            </div>
+          </div>
+
           <!-- Thống kê Số Dân / Số Sói dự kiến trước khi bắt đầu -->
           <div class="glass-card rounded-2xl p-4 space-y-3 border-sky-500/30">
             <div class="font-bold text-sm text-sky-300">👥 Phân Chia Phe Dự Kiến (${n}/10 người)</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-center">
                 <div class="font-display text-3xl text-emerald-300">🛡️ ${civs} DÂN</div>
-                <div class="text-[11px] text-slate-300">Diệt ${n * 3 + 3} Zombie &amp; giữ Morale &gt; 0</div>
+                <div class="text-[11px] text-slate-300">Hoàn thành Nhiệm vụ chính • Khủng hoảng: ${n} lá</div>
               </div>
               <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 text-center">
                 <div class="font-display text-3xl text-rose-300">🐺 ${wolves} SÓI</div>
@@ -3711,7 +4110,7 @@
               </div>
               <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 text-center">
                 <div class="font-display text-2xl text-amber-300">🏰 ${sc.colonyCap} CHỖ</div>
-                <div class="text-[11px] text-slate-300">6 Cổng (tối đa ${sc.gateMaxZom} 🧟/Cổng)</div>
+                <div class="text-[11px] text-slate-300">6 Cổng (${sc.gateMaxZom} 🧟/Cổng) • 50 lá/khu</div>
               </div>
             </div>
 
@@ -3894,6 +4293,9 @@
             </div>
           </div>
 
+          <!-- Nhật Ký Hành Động trực tiếp nằm giữa thanh HUD và bảng Tất cả người chơi -->
+          ${renderActionLogPanel(g)}
+
           <!-- Bảng thông tin gọn cho TẤT CẢ người chơi (bấm vào từng ô để xem chi tiết) -->
           <div class="glass-card rounded-2xl p-2.5 space-y-2">
             <div class="flex items-center justify-between px-1">
@@ -3976,6 +4378,8 @@
       const sc = getScaleConfig(n);
       const colSurvs = getAliveSurvivorsAt(roomData, 'colony');
       const colOcc = getColonyOccupancy(roomData);
+      const obj = g.mainObjective || { title: 'Thanh trừng bầy xác sống', desc: `Tiêu diệt tổng cộng ${g.killTarget} Zombie trước khi hết ${g.maxRounds} vòng và giữ Tinh thần (Morale) > 0.` };
+      const objEval = evaluateMainObjective(roomData);
 
       const gatesHtml = g.gates.map(gt => `
         <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-1.5">
@@ -4016,14 +4420,14 @@
 
       return `
         <div class="space-y-3">
-          <!-- Mục tiêu chính -->
-          <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <!-- Mục tiêu chính theo chế độ chơi -->
+          <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 border-sky-500/35">
             <div>
-              <div class="text-xs sm:text-sm font-bold text-sky-300">🎯 Thanh trừng bầy xác sống</div>
-              <div class="text-xs text-slate-300">Tiêu diệt tổng cộng <b>${g.killTarget} Zombie</b> trước khi hết ${g.maxRounds} vòng và giữ Tinh thần (Morale) &gt; 0.</div>
+              <div class="text-xs sm:text-sm font-bold text-sky-300">🎯 ${esc(obj.title)} <span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-500/40 text-[10px] text-indigo-200">${esc(g.modeLabel || '⚖️ Trung Bình')}</span></div>
+              <div class="text-xs text-slate-300 mt-0.5">${esc(obj.desc)}</div>
             </div>
             <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-sky-500/40 text-xs font-bold text-sky-200">
-              Tiến độ: ${g.kills} / ${g.killTarget} 🧟
+              Tiến độ: ${esc(objEval.progressText)}
             </span>
           </div>
 
@@ -4232,7 +4636,7 @@
             </div>
             <p class="text-xs text-slate-300">${esc(cr.card.desc)}</p>
             <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span>Đã bỏ úp: <b class="text-amber-300">${cr.contributions.length} / ${cr.requiredCount}</b> lá bài bí mật</span>
+              <span>Đã bỏ úp: <b class="text-amber-300">${cr.contributions.length} / ${cr.requiredCount}</b> lá (= số người chưa bị trục xuất ở Colony)</span>
               <span class="text-slate-400">Đúng loại: +1 • Sai loại (Sói phá): -1 • Đạt +2 vượt mức: +1 Morale</span>
             </div>
             ${cr.contributions.length ? `
@@ -4270,14 +4674,6 @@
       );
 
       // Gom nhóm Nhật ký hành động theo từng vòng riêng biệt
-      const logsByRound = {};
-      (g.logs || []).forEach(l => {
-        const r = l.round || 1;
-        if (!logsByRound[r]) logsByRound[r] = [];
-        logsByRound[r].push(l);
-      });
-      const roundKeys = Object.keys(logsByRound).map(Number).sort((a, b) => b - a);
-
       return `
         <div class="space-y-3">
           <!-- Khung Chat hiển thị số vòng -->
@@ -4327,25 +4723,60 @@
               }).join('') || '<div class="text-xs text-slate-500">Chưa có kết quả Xét duyệt 7 bước (sẽ tự cập nhật sau khi kết thúc Vòng 1).</div>'}
             </div>
           </div>
+        </div>
+      `;
+    }
 
-          <!-- Nhật ký hành động gom theo từng vòng riêng biệt -->
-          <div class="glass-card rounded-2xl p-4 space-y-2.5">
-            <div class="font-bold text-sm text-emerald-300">📜 Nhật Ký Hành Động (Phân Theo Từng Vòng)</div>
-            <div class="max-h-72 overflow-y-auto space-y-3 pr-1">
+    function renderActionLogPanel(g) {
+      const logs = g.logs || [];
+      const latest = logs.length ? logs[logs.length - 1] : null;
+      const logsByRound = {};
+      logs.forEach(l => {
+        const r = l.round || 1;
+        if (!logsByRound[r]) logsByRound[r] = [];
+        logsByRound[r].push(l);
+      });
+      const roundKeys = Object.keys(logsByRound).map(Number).sort((a, b) => b - a);
+
+      return `
+        <div class="glass-card rounded-2xl p-2.5 sm:p-3 space-y-2 border-emerald-500/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold text-xs text-emerald-300 shrink-0">📜 Nhật Ký Hành Động (${logs.length})</span>
+              ${!ui.showActionLog && latest ? `
+                <span class="text-[11px] text-slate-200 truncate border-l-2 pl-2" style="border-left-color:${esc(latest.colorHex || '#38bdf8')}">
+                  <span class="text-[10px] text-slate-400 mr-1">${esc(latest.time)}</span>${esc(latest.text)}
+                </span>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${ui.showActionLog ? `
+                <button onclick="toggleActionLogExpand()" class="text-[11px] font-bold text-sky-300 hover:text-white">
+                  ${ui.expandActionLog ? '↕️ Cỡ gọn' : '↕️ Mở rộng'}
+                </button>
+              ` : ''}
+              <button onclick="toggleActionLogVisibility()" class="text-[11px] font-bold text-slate-400 hover:text-white">
+                ${ui.showActionLog ? '▲ Thu gọn' : '▼ Hiện nhật ký'}
+              </button>
+            </div>
+          </div>
+
+          ${ui.showActionLog ? `
+            <div class="${ui.expandActionLog ? 'max-h-72' : 'max-h-32'} overflow-y-auto space-y-2 pr-1">
               ${roundKeys.map(rNum => `
-                <div class="space-y-1.5">
-                  <div class="sticky top-0 px-2.5 py-1 rounded-lg bg-slate-950/95 border border-sky-500/30 text-[11px] font-bold text-sky-300">
+                <div class="space-y-1">
+                  <div class="sticky top-0 px-2 py-0.5 rounded-lg bg-slate-950/95 border border-sky-500/30 text-[10px] font-bold text-sky-300">
                     ── VÒNG ${rNum} (${logsByRound[rNum].length} hành động) ──
                   </div>
                   ${logsByRound[rNum].slice().reverse().map(l => `
-                    <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border-l-2 text-xs text-slate-200" style="border-left-color:${esc(l.colorHex || '#38bdf8')}">
+                    <div class="px-2.5 py-1 rounded-lg bg-slate-900/85 border-l-2 text-xs text-slate-200 leading-snug" style="border-left-color:${esc(l.colorHex || '#38bdf8')}">
                       <span class="text-[10px] text-slate-400 mr-1.5">${esc(l.time)}</span>${esc(l.text)}
                     </div>
                   `).join('')}
                 </div>
-              `).join('')}
+              `).join('') || '<div class="text-xs text-slate-500 px-1">Chưa có hành động nào.</div>'}
             </div>
-          </div>
+          ` : ''}
         </div>
       `;
     }
@@ -4362,6 +4793,16 @@
 
     function toggleAllPlayersGrid() {
       ui.showAllPlayersGrid = !ui.showAllPlayersGrid;
+      render();
+    }
+
+    function toggleActionLogVisibility() {
+      ui.showActionLog = !ui.showActionLog;
+      render();
+    }
+
+    function toggleActionLogExpand() {
+      ui.expandActionLog = !ui.expandActionLog;
       render();
     }
 
@@ -4388,6 +4829,7 @@
       addBotToLobby,
       removePlayerFromLobby,
       setBetrayerSetting,
+      setGameMode,
       changeMyColor,
       shareRoomLink,
       copyTextSafe,
@@ -4421,6 +4863,8 @@
       setActiveTab,
       selectActionDie,
       toggleAllPlayersGrid,
+      toggleActionLogVisibility,
+      toggleActionLogExpand,
       savedPlayerNameInput,
       closeModal
     });
