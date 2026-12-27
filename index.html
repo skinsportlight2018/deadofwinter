@@ -460,6 +460,7 @@
     let firebaseApp = null;
     let auth = null;
     let db = null;
+    let unsubAuth = null;
     let myUid = null;
     let isOnlineReady = false;
     let onlineProvider = 'none'; // 'firebase' | 'p2p' | 'none'
@@ -488,6 +489,9 @@
     let p2pPeer = null;
     let p2pHostConns = new Map();
     let p2pGuestConn = null;
+    let p2pPingInterval = null;
+    let p2pReconnectTimer = null;
+    let p2pReconnectAttempts = 0;
     let peerJsLoaded = false;
 
     const ui = {
@@ -510,6 +514,31 @@
     }
     function safeStorageRemove(key) {
       try { window.localStorage.removeItem(key); } catch (_) {}
+    }
+
+    // Tạo UID riêng theo từng tab trình duyệt (sửa lỗi trùng UID khi mở nhiều tab test trên 1 máy)
+    function getTabUid() {
+      try {
+        let uid = window.sessionStorage.getItem('dow_tab_uid');
+        if (!uid) {
+          uid = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          window.sessionStorage.setItem('dow_tab_uid', uid);
+        }
+        return uid;
+      } catch (_) {
+        if (!myUid) myUid = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        return myUid;
+      }
+    }
+
+    function withTimeout(promise, ms = 10000, label = 'Hết thời gian kết nối máy chủ!') {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(label)), ms);
+        Promise.resolve(promise).then(
+          (v) => { clearTimeout(t); resolve(v); },
+          (e) => { clearTimeout(t); reject(e); }
+        );
+      });
     }
 
     function deepClone(obj) {
@@ -825,20 +854,101 @@
       return null;
     }
 
-    function loadScriptWithFallback(urls) {
+    function loadScriptWithFallback(urls, timeoutMs = 7000) {
       return new Promise((resolve, reject) => {
         let idx = 0;
         const tryNext = () => {
           if (idx >= urls.length) return reject(new Error('Không thể tải thư viện P2P'));
           const s = document.createElement('script');
+          let settled = false;
+          const done = (ok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (ok) resolve();
+            else { s.remove(); tryNext(); }
+          };
+          const timer = setTimeout(() => done(false), timeoutMs);
           s.src = urls[idx++];
           s.async = true;
-          s.onload = () => resolve();
-          s.onerror = () => { s.remove(); tryNext(); };
+          s.onload = () => done(true);
+          s.onerror = () => done(false);
           document.head.appendChild(s);
         };
         tryNext();
       });
+    }
+
+    // Gửi/nhận gói tin P2P có tự động chia nhỏ (14KB/gói) chống đứt WebRTC khi state game lớn
+    const P2P_CHUNK_SIZE = 14000;
+
+    function sendP2PMessage(conn, payload) {
+      if (!conn || !conn.open) return false;
+      try {
+        const raw = JSON.stringify(payload);
+        if (raw.length <= P2P_CHUNK_SIZE) {
+          conn.send(raw);
+          return true;
+        }
+        const mid = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        const total = Math.ceil(raw.length / P2P_CHUNK_SIZE);
+        for (let i = 0; i < total; i++) {
+          conn.send(JSON.stringify({
+            __chunk: true,
+            mid,
+            idx: i,
+            total,
+            part: raw.slice(i * P2P_CHUNK_SIZE, (i + 1) * P2P_CHUNK_SIZE)
+          }));
+        }
+        return true;
+      } catch (err) {
+        console.warn('P2P send error:', err);
+        return false;
+      }
+    }
+
+    function attachP2PReceiver(conn, onMessage) {
+      const buffers = new Map();
+      conn.on('data', (raw) => {
+        try {
+          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (!parsed) return;
+          if (parsed.__chunk && parsed.mid) {
+            let entry = buffers.get(parsed.mid);
+            if (!entry) {
+              entry = { parts: new Array(parsed.total), received: 0, ts: Date.now() };
+              buffers.set(parsed.mid, entry);
+            }
+            if (entry.parts[parsed.idx] === undefined) {
+              entry.parts[parsed.idx] = parsed.part;
+              entry.received += 1;
+            }
+            if (entry.received >= parsed.total) {
+              buffers.delete(parsed.mid);
+              const fullMsg = JSON.parse(entry.parts.join(''));
+              onMessage(fullMsg);
+            }
+            const now = Date.now();
+            buffers.forEach((v, k) => { if (now - v.ts > 30000) buffers.delete(k); });
+          } else {
+            onMessage(parsed);
+          }
+        } catch (err) {
+          console.warn('P2P parse error:', err);
+        }
+      });
+    }
+
+    function translatePeerError(err, code = '') {
+      const t = err?.type || '';
+      if (t === 'peer-unavailable') return `Không tìm thấy phòng ${code || ''}! Hãy kiểm tra lại mã phòng hoặc đảm bảo Chủ phòng đang mở game.`;
+      if (t === 'unavailable-id') return 'Mã phòng tạm bị trùng, đang tạo mã mới...';
+      if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') {
+        return 'Không thể nối tới máy chủ tín hiệu P2P (lỗi mạng hoặc bị chặn tường lửa).';
+      }
+      if (t === 'webrtc') return 'Trình duyệt không hỗ trợ hoặc đang chặn kết nối WebRTC P2P.';
+      return err?.message || 'Lỗi kết nối P2P không xác định.';
     }
 
     async function initP2POnline() {
@@ -846,35 +956,45 @@
       try {
         if (!peerJsLoaded && typeof window.Peer === 'undefined') {
           await loadScriptWithFallback([
+            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
             'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
-          ]);
+            'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
+          ], 7000);
         }
         peerJsLoaded = typeof window.Peer !== 'undefined';
         if (!peerJsLoaded) throw new Error('PeerJS unavailable');
 
-        let storedUid = safeStorageGet('dow_p2p_uid');
-        if (!storedUid) {
-          storedUid = 'p2p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-          safeStorageSet('dow_p2p_uid', storedUid);
-        }
-        myUid = storedUid;
+        myUid = getTabUid();
         onlineProvider = 'p2p';
         isOnlineReady = true;
         if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online (P2P)');
         render();
         checkUrlRoomAutoJoin();
+        return true;
       } catch (err) {
         console.warn('Không thể bật P2P Online:', err);
         onlineProvider = 'none';
         isOnlineReady = false;
         setConnStatus('error', 'Mất mạng — Dùng Offline');
         render();
+        return false;
       }
+    }
+
+    async function switchToP2POnline() {
+      closeModal();
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      cleanupP2P();
+      isOfflineMode = false;
+      const ok = await initP2POnline();
+      if (ok) showToast('🌐 Đã chuyển sang chế độ Online P2P sẵn sàng!', 'emerald');
     }
 
     function cleanupP2P() {
       try {
+        if (p2pPingInterval) { clearInterval(p2pPingInterval); p2pPingInterval = null; }
+        if (p2pReconnectTimer) { clearTimeout(p2pReconnectTimer); p2pReconnectTimer = null; }
+        p2pReconnectAttempts = 0;
         p2pHostConns.forEach(c => { try { c.close(); } catch (_) {} });
         p2pHostConns.clear();
         if (p2pGuestConn) { try { p2pGuestConn.close(); } catch (_) {} p2pGuestConn = null; }
@@ -885,20 +1005,34 @@
     function p2pIceConfig() {
       return {
         debug: 0,
+        pingInterval: 5000,
         config: {
           iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' }
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' }
           ]
         }
       };
     }
 
-    function p2pBroadcastState(state) {
+    function startP2PGuestHeartbeat() {
+      if (p2pPingInterval) clearInterval(p2pPingInterval);
+      p2pPingInterval = setInterval(() => {
+        if (p2pGuestConn && p2pGuestConn.open) {
+          sendP2PMessage(p2pGuestConn, { type: 'ping' });
+        }
+      }, 15000);
+    }
+
+    function p2pBroadcastState(state, excludePeerId = null) {
       const cleaned = sanitizeForFirestore(state);
       p2pHostConns.forEach((conn, peerId) => {
+        if (excludePeerId && peerId === excludePeerId) return;
         if (conn && conn.open) {
-          try { conn.send({ type: 'state', roomData: cleaned }); } catch (_) {}
+          sendP2PMessage(conn, { type: 'state', roomData: cleaned });
         } else {
           p2pHostConns.delete(peerId);
         }
@@ -971,6 +1105,7 @@
       setConnStatus('connecting', 'Đang kết nối Firebase...');
       try {
         if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+        if (unsubAuth) { unsubAuth(); unsubAuth = null; }
         if (forceReinit && getApps().length > 0) {
           for (const a of getApps()) {
             try { await deleteApp(a); } catch (_) {}
@@ -989,7 +1124,8 @@
         if (!db) {
           try {
             db = initializeFirestore(firebaseApp, {
-              experimentalAutoDetectLongPolling: true
+              experimentalForceLongPolling: true,
+              useFetchStreams: false
             });
           } catch (_) {
             db = getFirestore(firebaseApp);
@@ -1001,40 +1137,39 @@
           ? __initial_auth_token
           : (typeof window.__initial_auth_token !== 'undefined' ? window.__initial_auth_token : null);
 
-        for (let attempt = 1; attempt <= 3 && !authedUser; attempt++) {
+        for (let attempt = 1; attempt <= 2 && !authedUser; attempt++) {
           try {
             let cred = null;
             if (initToken) {
               try {
-                cred = await signInWithCustomToken(auth, initToken);
+                cred = await withTimeout(signInWithCustomToken(auth, initToken), 7000, 'Auth token timeout');
               } catch (_) {
-                cred = await signInAnonymously(auth);
+                cred = await withTimeout(signInAnonymously(auth), 7000, 'Auth anonymous timeout');
               }
             } else {
-              cred = await signInAnonymously(auth);
+              cred = await withTimeout(signInAnonymously(auth), 7000, 'Auth anonymous timeout');
             }
             authedUser = cred?.user || auth.currentUser;
           } catch (err) {
             console.warn(`Auth lần ${attempt} thất bại:`, err?.code || err?.message || err);
-            await new Promise(r => setTimeout(r, 600 * attempt));
+            await new Promise(r => setTimeout(r, 500 * attempt));
           }
         }
 
-        onAuthStateChanged(auth, (user) => {
-          if (user && user.uid) {
-            myUid = user.uid;
-            onlineProvider = 'firebase';
+        unsubAuth = onAuthStateChanged(auth, (user) => {
+          if (user && user.uid && onlineProvider === 'firebase') {
+            myUid = getTabUid();
             isOnlineReady = true;
-            if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online');
+            if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online (Firebase)');
             render();
           }
         });
 
         if (authedUser && authedUser.uid) {
-          myUid = authedUser.uid;
+          myUid = getTabUid();
           onlineProvider = 'firebase';
           isOnlineReady = true;
-          if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online');
+          if (!isOfflineMode) setConnStatus('online', 'Đã kết nối Online (Firebase)');
           render();
           checkUrlRoomAutoJoin();
         } else {
@@ -1049,6 +1184,10 @@
     }
 
     function retryFirebaseConnection() {
+      if (onlineProvider === 'p2p' && currentRoomCode && roomData && roomData.hostUid !== myUid && !isOfflineMode) {
+        joinOnlineRoom(currentRoomCode);
+        return;
+      }
       initFirebase(true);
     }
 
@@ -1064,8 +1203,9 @@
             <h3 class="font-display text-xl text-amber-300">⚙️ CẤU HÌNH MÁY CHỦ ONLINE</h3>
             <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
           </div>
-          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-sky-300">
-            Trạng thái hiện tại: <b>${modeLabel}</b>
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-sky-300 flex flex-wrap items-center justify-between gap-2">
+            <span>Trạng thái hiện tại: <b>${modeLabel}</b></span>
+            ${onlineProvider !== 'p2p' ? `<button onclick="switchToP2POnline()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">🌐 Bật Online P2P ngay</button>` : ''}
           </div>
           <p class="text-xs text-slate-300 leading-relaxed">
             Mặc định trên GitHub Pages game đã tự bật <b>Online P2P</b> (tạo mã phòng &amp; chia sẻ link chơi ngay). Nếu bạn muốn dùng <b>Firebase Firestore riêng</b>, dán JSON <code>firebaseConfig</code> bên dưới (được tự động lưu lại trên trình duyệt).
@@ -1073,7 +1213,7 @@
           <textarea id="fb-cfg-input" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-sky-200 focus:outline-none focus:border-sky-500">${esc(customFirebaseConfigStr)}</textarea>
           <div class="flex gap-2">
             <button onclick="saveCustomFirebaseConfig()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">💾 Lưu &amp; Kết nối lại</button>
-            <button onclick="clearCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold text-xs">🗑️ Dùng P2P mặc định</button>
+            <button onclick="clearCustomFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-xs">🌐 Dùng P2P mặc định</button>
           </div>
         </div>
       `);
@@ -1117,11 +1257,12 @@
             <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">✕ Đóng</button>
           </div>
           <p class="text-xs text-slate-300 leading-relaxed">
-            Máy chủ Firestore hiện tại đang chặn quyền đọc/ghi. Bạn có thể chuyển ngay sang <b>Chế độ Offline (1 máy + Bot)</b> để chơi đầy đủ tính năng, hoặc cấu hình Firebase riêng với Security Rules cho phép người dùng đã đăng nhập.
+            Máy chủ Firestore hiện tại đang chặn quyền đọc/ghi. Bạn có thể chuyển ngay sang <b>Online P2P (PeerJS)</b> để chơi trực tuyến không cần Firebase, hoặc chuyển sang <b>Chế độ Offline (1 máy + Bot)</b>.
           </p>
-          <div class="flex gap-2">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button onclick="switchToP2POnline()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">🌐 Chuyển sang Online P2P</button>
             <button onclick="closeModal(); startOfflineLobby();" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">🤖 Chơi Offline Ngay</button>
-            <button onclick="closeModal(); openFirebaseConfigModal();" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs">⚙️ Cấu hình Firebase</button>
+            <button onclick="closeModal(); openFirebaseConfigModal();" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs">⚙️ Firebase</button>
           </div>
         </div>
       `);
@@ -1141,14 +1282,16 @@
         if (cleaned.hostUid === myUid) {
           p2pBroadcastState(cleaned);
         } else if (p2pGuestConn && p2pGuestConn.open) {
-          try { p2pGuestConn.send({ type: 'sync', roomData: cleaned }); } catch (_) {}
+          sendP2PMessage(p2pGuestConn, { type: 'sync', roomData: cleaned });
+        } else {
+          showToast('⚠️ Đang nối lại với Chủ phòng để đồng bộ...', 'amber');
         }
         return;
       }
 
       if (!db) return;
       try {
-        await setDoc(roomDocRef(currentRoomCode), cleaned);
+        await withTimeout(setDoc(roomDocRef(currentRoomCode), cleaned), 10000, 'Timeout đồng bộ Firestore');
       } catch (err) {
         if (err?.code === 'permission-denied') {
           setConnStatus('error', 'Thiếu quyền Firestore');
@@ -1228,7 +1371,7 @@
       cleanupP2P();
       isOfflineMode = true;
       resetPerGameUiFlags();
-      myUid = myUid || 'local_player_1';
+      myUid = myUid || getTabUid();
       currentRoomCode = 'OFFLINE';
       roomData = createBaseRoomObject('OFFLINE', myUid, name, true);
       lastRoomStatus = 'lobby';
@@ -1239,113 +1382,173 @@
 
     async function createOnlineRoom() {
       if (!isOnlineReady || !myUid) {
-        return showToast('Chưa kết nối máy chủ Online! Hãy bấm Chơi Offline hoặc thử kết nối lại.', 'amber');
+        return showToast('Chưa kết nối máy chủ Online! Hãy bấm Thử lại hoặc Chơi Offline.', 'amber');
       }
       if (isJoiningRoom) return;
       isJoiningRoom = true;
+      render();
+
       const name = getMyDisplayName();
-      const code = genRoomCode();
-      const newRoom = sanitizeForFirestore(createBaseRoomObject(code, myUid, name, false));
       isOfflineMode = false;
       resetPerGameUiFlags();
 
-      // Nhánh 1: Tạo phòng bằng P2P Online (PeerJS — chạy mượt trên GitHub Pages)
+      // Nhánh 1: Tạo phòng bằng P2P Online (PeerJS — chạy mượt trên GitHub Pages & mọi trình duyệt)
       if (onlineProvider === 'p2p') {
         try {
           cleanupP2P();
-          await new Promise((resolve, reject) => {
-            const peer = new window.Peer('dow10p-' + code, p2pIceConfig());
-            const timer = setTimeout(() => reject(new Error('Hết thời gian kết nối máy chủ P2P')), 10000);
-            peer.on('open', () => {
-              clearTimeout(timer);
-              p2pPeer = peer;
-              peer.on('connection', (conn) => {
-                p2pHostConns.set(conn.peer, conn);
-                conn.on('data', (msg) => {
-                  if (!msg || !roomData) return;
-                  if (msg.type === 'join') {
-                    const exists = roomData.players.find(p => p.uid === msg.uid);
-                    if (!exists) {
-                      if (roomData.status !== 'lobby') {
-                        conn.send({ type: 'join_error', message: 'Phòng này đã bắt đầu ván chơi!' });
-                        return;
+          let finalCode = genRoomCode();
+          let lastErr = null;
+          let opened = false;
+
+          for (let attempt = 1; attempt <= 2 && !opened; attempt++) {
+            finalCode = genRoomCode();
+            try {
+              await new Promise((resolve, reject) => {
+                const peer = new window.Peer('dow10p-' + finalCode, p2pIceConfig());
+                let settled = false;
+                const finish = (fn, arg) => {
+                  if (settled) return;
+                  settled = true;
+                  clearTimeout(timer);
+                  fn(arg);
+                };
+                const timer = setTimeout(() => {
+                  try { peer.destroy(); } catch (_) {}
+                  finish(reject, new Error('Hết thời gian kết nối máy chủ P2P (12 giây). Hãy kiểm tra mạng và thử lại!'));
+                }, 12000);
+
+                peer.on('open', () => {
+                  p2pPeer = peer;
+                  if (currentRoomCode === finalCode) {
+                    setConnStatus('online', `Phòng Online: ${finalCode}`);
+                  }
+                  finish(resolve);
+                });
+
+                peer.on('disconnected', () => {
+                  if (p2pPeer === peer && !peer.destroyed && currentRoomCode === finalCode) {
+                    setConnStatus('connecting', `Đang nối lại phòng ${finalCode}...`);
+                    setTimeout(() => {
+                      if (p2pPeer === peer && !peer.destroyed && peer.disconnected) {
+                        try { peer.reconnect(); } catch (_) {}
                       }
-                      if (roomData.players.length >= 10) {
-                        conn.send({ type: 'join_error', message: 'Phòng đã đầy (tối đa 10 người)!' });
-                        return;
-                      }
-                      const next = deepClone(roomData);
-                      const usedColors = new Set(next.players.map(p => p.colorId));
-                      const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[next.players.length % 10];
-                      next.players.push({
-                        uid: msg.uid,
-                        name: (msg.name || 'Người chơi').slice(0, 18),
-                        colorId: freeColor.id,
-                        isBot: false
-                      });
-                      roomData = sanitizeForFirestore(next);
-                      render();
-                      showToast(`👋 ${msg.name || 'Người chơi'} đã tham gia phòng!`, 'emerald');
-                    }
-                    conn.send({ type: 'join_ok', roomData });
-                    p2pBroadcastState(roomData);
-                  } else if (msg.type === 'sync' && msg.roomData) {
-                    const synced = sanitizeForFirestore(msg.roomData);
-                    applyIncomingRoomState(synced);
-                    p2pBroadcastState(synced);
+                    }, 1500);
                   }
                 });
-                conn.on('close', () => { p2pHostConns.delete(conn.peer); });
+
+                peer.on('connection', (conn) => {
+                  p2pHostConns.set(conn.peer, conn);
+                  attachP2PReceiver(conn, (msg) => {
+                    if (!msg || !roomData) return;
+                    if (msg.type === 'ping') {
+                      sendP2PMessage(conn, { type: 'pong' });
+                      return;
+                    }
+                    if (msg.type === 'join') {
+                      const exists = roomData.players.find(p => p.uid === msg.uid);
+                      if (!exists) {
+                        if (roomData.status !== 'lobby') {
+                          sendP2PMessage(conn, { type: 'join_error', message: 'Phòng này đã bắt đầu ván chơi!' });
+                          return;
+                        }
+                        if (roomData.players.length >= 10) {
+                          sendP2PMessage(conn, { type: 'join_error', message: 'Phòng đã đầy (tối đa 10 người)!' });
+                          return;
+                        }
+                        const next = deepClone(roomData);
+                        const usedColors = new Set(next.players.map(p => p.colorId));
+                        const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[next.players.length % 10];
+                        next.players.push({
+                          uid: msg.uid,
+                          name: (msg.name || 'Người chơi').slice(0, 18),
+                          colorId: freeColor.id,
+                          isBot: false
+                        });
+                        roomData = sanitizeForFirestore(next);
+                        render();
+                        showToast(`👋 ${msg.name || 'Người chơi'} đã tham gia phòng!`, 'emerald');
+                      }
+                      sendP2PMessage(conn, { type: 'join_ok', roomData });
+                      p2pBroadcastState(roomData, conn.peer);
+                    } else if (msg.type === 'sync' && msg.roomData) {
+                      const synced = sanitizeForFirestore(msg.roomData);
+                      applyIncomingRoomState(synced);
+                      p2pBroadcastState(synced, conn.peer);
+                    }
+                  });
+                  conn.on('close', () => { p2pHostConns.delete(conn.peer); });
+                  conn.on('error', () => { p2pHostConns.delete(conn.peer); });
+                });
+
+                peer.on('error', (err) => {
+                  console.warn('P2P Host error:', err?.type || err?.message);
+                  if (!settled) {
+                    try { peer.destroy(); } catch (_) {}
+                    finish(reject, err);
+                  } else if (err?.type === 'network' || err?.type === 'server-error' || err?.type === 'socket-error') {
+                    setConnStatus('error', 'Mất tín hiệu P2P');
+                  }
+                });
               });
-              peer.on('error', (err) => {
-                console.warn('P2P Host error:', err?.type || err?.message);
-              });
-              resolve();
-            });
-            peer.on('error', (err) => {
-              clearTimeout(timer);
-              reject(err);
-            });
-          });
+              opened = true;
+            } catch (err) {
+              lastErr = err;
+              if (err?.type !== 'unavailable-id') break;
+            }
+          }
+
+          if (!opened) throw lastErr || new Error('Không thể tạo phòng P2P!');
+
+          const newRoom = sanitizeForFirestore(createBaseRoomObject(finalCode, myUid, name, false));
           roomData = newRoom;
           lastRoomStatus = 'lobby';
-          currentRoomCode = code;
-          setConnStatus('online', `Phòng P2P: ${code}`);
-          render();
-          showToast(`✅ Đã tạo phòng Online ${code}! Gửi mã hoặc link để bạn bè vào chơi.`, 'emerald');
+          currentRoomCode = finalCode;
+          setConnStatus('online', `Phòng Online: ${finalCode}`);
+          showToast(`✅ Đã tạo phòng Online ${finalCode}! Gửi mã hoặc link để bạn bè vào chơi.`, 'emerald');
         } catch (err) {
           console.warn('Lỗi tạo phòng P2P:', err);
           cleanupP2P();
-          showToast('Không thể tạo phòng P2P (lỗi mạng). Hãy thử lại hoặc chơi Offline!', 'red');
+          showToast(translatePeerError(err), 'red');
         } finally {
           isJoiningRoom = false;
+          render();
         }
         return;
       }
 
-      // Nhánh 2: Tạo phòng bằng Firebase Firestore
+      // Nhánh 2: Tạo phòng bằng Firebase Firestore (tự chuyển P2P nếu Firestore mặc định bị từ chối quyền)
       if (!auth?.currentUser || !db) {
         isJoiningRoom = false;
-        return showToast('Chưa xác thực Firebase!', 'amber');
+        render();
+        await switchToP2POnline();
+        if (isOnlineReady && onlineProvider === 'p2p') createOnlineRoom();
+        return;
       }
+      const code = genRoomCode();
+      const newRoom = sanitizeForFirestore(createBaseRoomObject(code, myUid, name, false));
       try {
-        await setDoc(roomDocRef(code), newRoom);
+        await withTimeout(setDoc(roomDocRef(code), newRoom), 10000, 'Hết thời gian kết nối Firestore');
         roomData = newRoom;
         lastRoomStatus = 'lobby';
         currentRoomCode = code;
-        render();
         subscribeRoom(code);
         showToast(`✅ Đã tạo phòng ${code}!`, 'emerald');
       } catch (err) {
-        if (err?.code === 'permission-denied') {
+        if ((err?.code === 'permission-denied' || /thời gian/i.test(err?.message || '')) && !customFirebaseConfigStr) {
+          showToast('Firestore bị giới hạn quyền — đang tự động chuyển sang Online P2P...', 'amber');
+          isJoiningRoom = false;
+          const ok = await initP2POnline();
+          if (ok) return createOnlineRoom();
+        } else if (err?.code === 'permission-denied') {
           setConnStatus('error', 'Thiếu quyền Firestore');
           showPermissionHelpModal();
         } else {
           console.warn('Lỗi tạo phòng:', err);
-          showToast(`Không thể tạo phòng (${err?.code || 'lỗi mạng'}).`, 'red');
+          showToast(`Không thể tạo phòng (${err?.code || err?.message || 'lỗi mạng'}).`, 'red');
         }
       } finally {
         isJoiningRoom = false;
+        render();
       }
     }
 
@@ -1358,6 +1561,7 @@
       if (code.length < 4) return showToast('Vui lòng nhập mã phòng hợp lệ!', 'amber');
       const name = getMyDisplayName();
       isJoiningRoom = true;
+      render();
 
       // Nhánh 1: Vào phòng bằng P2P Online (PeerJS)
       if (onlineProvider === 'p2p') {
@@ -1366,54 +1570,94 @@
           showToast(`Đang kết nối tới phòng ${code}...`, 'sky');
           await new Promise((resolve, reject) => {
             const peer = new window.Peer(undefined, p2pIceConfig());
-            const timer = setTimeout(() => reject(new Error('Không tìm thấy phòng hoặc Chủ phòng đã thoát!')), 10000);
-            peer.on('open', () => {
-              p2pPeer = peer;
-              const conn = peer.connect('dow10p-' + code, { reliable: true });
+            let settled = false;
+            const finish = (fn, arg) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              fn(arg);
+            };
+            const timer = setTimeout(() => {
+              try { peer.destroy(); } catch (_) {}
+              finish(reject, new Error(`Hết thời gian kết nối tới phòng ${code}! Hãy kiểm tra mã phòng hoặc mạng.`));
+            }, 12000);
+
+            const connectToHost = () => {
+              const conn = peer.connect('dow10p-' + code, { reliable: true, serialization: 'json' });
               p2pGuestConn = conn;
+
               conn.on('open', () => {
-                conn.send({ type: 'join', uid: myUid, name });
+                p2pReconnectAttempts = 0;
+                startP2PGuestHeartbeat();
+                sendP2PMessage(conn, { type: 'join', uid: myUid, name });
               });
-              conn.on('data', (msg) => {
+
+              attachP2PReceiver(conn, (msg) => {
                 if (!msg) return;
+                if (msg.type === 'pong') return;
                 if (msg.type === 'join_error') {
-                  clearTimeout(timer);
-                  reject(new Error(msg.message || 'Không thể vào phòng!'));
+                  finish(reject, new Error(msg.message || 'Không thể vào phòng!'));
                 } else if (msg.type === 'join_ok' && msg.roomData) {
-                  clearTimeout(timer);
                   isOfflineMode = false;
-                  resetPerGameUiFlags();
+                  if (currentRoomCode !== code) resetPerGameUiFlags();
                   currentRoomCode = code;
-                  setConnStatus('online', `Phòng P2P: ${code}`);
+                  setConnStatus('online', `Phòng Online: ${code}`);
                   applyIncomingRoomState(msg.roomData);
-                  resolve();
+                  finish(resolve);
                 } else if (msg.type === 'state' && msg.roomData) {
                   applyIncomingRoomState(msg.roomData);
                 }
               });
+
               conn.on('close', () => {
-                if (currentRoomCode === code) {
-                  showToast('⚠️ Đã mất kết nối với Chủ phòng!', 'red');
-                  setConnStatus('error', 'Mất kết nối Chủ phòng');
+                if (currentRoomCode === code && p2pPeer === peer && !peer.destroyed) {
+                  if (p2pReconnectAttempts < 3) {
+                    p2pReconnectAttempts += 1;
+                    setConnStatus('connecting', `Mất kết nối — Đang nối lại (${p2pReconnectAttempts}/3)...`);
+                    p2pReconnectTimer = setTimeout(() => {
+                      if (currentRoomCode === code && p2pPeer === peer && !peer.destroyed) {
+                        connectToHost();
+                      }
+                    }, 2200);
+                  } else {
+                    showToast('⚠️ Đã mất kết nối với Chủ phòng! Bấm Thử lại ở góc dưới trái.', 'red');
+                    setConnStatus('error', 'Mất kết nối Chủ phòng');
+                  }
                 }
               });
+
               conn.on('error', (err) => {
-                clearTimeout(timer);
-                reject(err);
+                if (!settled) finish(reject, err);
               });
+            };
+
+            peer.on('open', () => {
+              p2pPeer = peer;
+              connectToHost();
             });
+
+            peer.on('disconnected', () => {
+              if (p2pPeer === peer && !peer.destroyed && currentRoomCode === code) {
+                try { peer.reconnect(); } catch (_) {}
+              }
+            });
+
             peer.on('error', (err) => {
-              clearTimeout(timer);
-              reject(err);
+              console.warn('P2P Guest error:', err?.type || err?.message);
+              if (!settled) {
+                try { peer.destroy(); } catch (_) {}
+                finish(reject, err);
+              }
             });
           });
           showToast(`✅ Đã tham gia phòng ${code}!`, 'emerald');
         } catch (err) {
           console.warn('Lỗi vào phòng P2P:', err);
           cleanupP2P();
-          showToast(err?.message || `Không tìm thấy phòng ${code}!`, 'red');
+          showToast(translatePeerError(err, code), 'red');
         } finally {
           isJoiningRoom = false;
+          render();
         }
         return;
       }
@@ -1421,10 +1665,13 @@
       // Nhánh 2: Vào phòng bằng Firebase Firestore
       if (!auth?.currentUser || !db) {
         isJoiningRoom = false;
-        return showToast('Chưa xác thực Firebase!', 'amber');
+        render();
+        await switchToP2POnline();
+        if (isOnlineReady && onlineProvider === 'p2p') joinOnlineRoom(code);
+        return;
       }
       try {
-        const snap = await getDoc(roomDocRef(code));
+        const snap = await withTimeout(getDoc(roomDocRef(code)), 10000, 'Hết thời gian tìm phòng Firestore');
         if (!snap.exists()) return showToast(`Không tìm thấy phòng ${code}!`, 'red');
         const data = snap.data();
         const exists = data.players.find(p => p.uid === myUid);
@@ -1434,26 +1681,31 @@
           const usedColors = new Set(data.players.map(p => p.colorId));
           const freeColor = PLAYER_COLORS.find(c => !usedColors.has(c.id)) || PLAYER_COLORS[data.players.length % 10];
           data.players.push({ uid: myUid, name, colorId: freeColor.id, isBot: false });
-          await setDoc(roomDocRef(code), sanitizeForFirestore(data));
+          await withTimeout(setDoc(roomDocRef(code), sanitizeForFirestore(data)), 10000, 'Hết thời gian ghi Firestore');
         }
         isOfflineMode = false;
         resetPerGameUiFlags();
         roomData = data;
         lastRoomStatus = data?.status || null;
         currentRoomCode = code;
-        render();
         subscribeRoom(code);
         showToast(`Đã tham gia phòng ${code}!`, 'emerald');
       } catch (err) {
-        if (err?.code === 'permission-denied') {
+        if ((err?.code === 'permission-denied' || /thời gian/i.test(err?.message || '')) && !customFirebaseConfigStr) {
+          showToast('Firestore bị giới hạn quyền — đang tự chuyển sang tìm phòng qua Online P2P...', 'amber');
+          isJoiningRoom = false;
+          const ok = await initP2POnline();
+          if (ok) return joinOnlineRoom(code);
+        } else if (err?.code === 'permission-denied') {
           setConnStatus('error', 'Thiếu quyền Firestore');
           showPermissionHelpModal();
         } else {
           console.warn('Lỗi vào phòng:', err);
-          showToast(`Lỗi khi vào phòng (${err?.code || 'lỗi mạng'})!`, 'red');
+          showToast(`Lỗi khi vào phòng (${err?.code || err?.message || 'lỗi mạng'})!`, 'red');
         }
       } finally {
         isJoiningRoom = false;
+        render();
       }
     }
 
@@ -1614,6 +1866,15 @@
     // =========================================================================
     // 6. CÁC HÀM LÕI GAMEPLAY, TẠO BỘ BÀI 30 LÁ/KHU & KHỞI TẠO VÁN CHƠI
     // =========================================================================
+    function popSurvivorTemplate(room) {
+      if (!Array.isArray(room?.game?.remainingPool) || room.game.remainingPool.length === 0) return null;
+      const item = room.game.remainingPool.shift();
+      if (typeof item === 'string') {
+        return SURVIVOR_POOL.find(s => s.id === item) || null;
+      }
+      return item;
+    }
+
     function makeRuntimeSurvivor(tpl) {
       return {
         id: tpl.id,
@@ -1885,7 +2146,7 @@
         turnStartedAt: Date.now(),
         gates,
         locations,
-        remainingPool: pool,
+        remainingPool: pool.map(s => s.id),
         crisis: {
           card: CRISIS_DECK[crIdx],
           deckIdx: crIdx,
@@ -1997,8 +2258,8 @@
         // Chết toàn bộ nhân vật: nhận 2 nhân vật mới từ bộ bài và reset Xúc xắc Hành động lại là 3 viên!
         const newNames = [];
         for (let k = 0; k < 2; k++) {
-          if (Array.isArray(room.game.remainingPool) && room.game.remainingPool.length > 0) {
-            const repTpl = room.game.remainingPool.shift();
+          const repTpl = popSurvivorTemplate(room);
+          if (repTpl) {
             const repSurv = makeRuntimeSurvivor(repTpl);
             if (player.exiled) {
               const openLoc = LOC_DEFS.find(ld => getAliveSurvivorsAt(room, ld.id).length < getLocCaps(ld.id, room.players.length).maxSurv) || LOC_DEFS[0];
@@ -2619,8 +2880,8 @@
         const extraHelpless = kind === 3 ? 2 : (kind === 2 ? 1 : 0);
         let joinedSurvName = null;
         let bonusDieVal = null;
-        if (next.game.remainingPool.length > 0) {
-          const newTpl = next.game.remainingPool.shift();
+        const newTpl = popSurvivorTemplate(next);
+        if (newTpl) {
           const newSurv = makeRuntimeSurvivor(newTpl);
           if (p.exiled) {
             const openLoc = LOC_DEFS.find(ld => getAliveSurvivorsAt(next, ld.id).length < getLocCaps(ld.id, next.players.length).maxSurv) || LOC_DEFS[0];
@@ -3991,7 +4252,13 @@
     }
 
     function renderHomeScreen() {
-      const onlineDisabled = !isOnlineReady;
+      const onlineDisabled = !isOnlineReady || isJoiningRoom;
+      const statusBadge = isJoiningRoom
+        ? `<div class="text-center text-xs font-semibold text-amber-300 animate-pulse">⏳ Đang thiết lập kết nối phòng Online...</div>`
+        : isOnlineReady
+        ? `<div class="text-center text-xs font-semibold text-emerald-300">🟢 Máy chủ Online sẵn sàng (${onlineProvider === 'p2p' ? 'P2P Trực Tiếp' : 'Firebase Firestore'})</div>`
+        : `<div class="text-center text-xs font-semibold text-amber-300">🟡 Đang kết nối máy chủ Online...</div>`;
+
       return `
         <div class="min-h-[85vh] flex items-center justify-center py-4">
           <div class="w-full max-w-md glass-card rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
@@ -4005,6 +4272,7 @@
               <p class="text-xs text-slate-400">
                 100 Nhân Vật Mới • Phản Bội Kiểu Ma Sói • 6 Cổng Căn Cứ Tự Động Scale
               </p>
+              ${statusBadge}
             </div>
 
             <div class="space-y-1.5">
@@ -4014,13 +4282,13 @@
 
             <div class="space-y-2.5">
               <button onclick="createOnlineRoom()" ${onlineDisabled ? 'disabled' : ''} class="w-full py-3 rounded-xl font-bold text-sm shadow-lg transition ${onlineDisabled ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white'}">
-                ➕ Tạo Phòng Mới (Online${onlineProvider === 'p2p' ? ' P2P' : ''})
+                ${isJoiningRoom ? '⏳ Đang tạo phòng...' : `➕ Tạo Phòng Mới (Online${onlineProvider === 'p2p' ? ' P2P' : ''})`}
               </button>
 
               <div class="flex gap-2">
                 <input id="join-room-code" type="text" maxlength="6" onkeydown="if(event.key==='Enter') joinOnlineRoom()" placeholder="NHẬP MÃ 6 KÝ TỰ..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-xs uppercase tracking-widest text-white focus:outline-none focus:border-sky-500" />
                 <button onclick="joinOnlineRoom()" ${onlineDisabled ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl font-bold text-xs transition ${onlineDisabled ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-500 text-white'}">
-                  Vào Phòng
+                  ${isJoiningRoom ? '⏳...' : 'Vào Phòng'}
                 </button>
               </div>
 
@@ -4816,6 +5084,7 @@
     // =========================================================================
     Object.assign(window, {
       retryFirebaseConnection,
+      switchToP2POnline,
       openFirebaseConfigModal,
       saveCustomFirebaseConfig,
       clearCustomFirebaseConfig,
