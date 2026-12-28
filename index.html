@@ -5,378 +5,421 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Dead of Winter: Sinh Tồn Hợp Tác</title>
 <style>
-  /* ================= PURE CSS 0ms • DARK SLATE-BLUE WINTER THEME ================= */
+  /* ================= MODERN TACTICAL WINTER DASHBOARD (PURE CSS 0ms) ================= */
   :root {
-    --bg-deep: #09131f;
-    --bg-panel: #102033;
-    --bg-card: #152a42;
-    --bg-card-hi: #1b3654;
-    --border-ice: #294f75;
-    --border-bright: #56a0e6;
-    --text-main: #f1f6fb;
-    --text-muted: #9ab4ce;
-    --text-dim: #6885a3;
-    --blue: #3b82f6;
-    --cyan: #22d3ee;
-    --gold: #f59e0b;
+    --bg: #0b1220;
+    --panel: #121c2e;
+    --surface: #18253c;
+    --surface-hi: #1f304d;
+    --line: #24344d;
+    --line-hi: #38bdf8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --ice: #38bdf8;
     --red: #ef4444;
-    --green: #10b981;
+    --amber: #f59e0b;
+    --emerald: #10b981;
     --purple: #a855f7;
+    --blue: #3b82f6;
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%;
-    background: var(--bg-deep);
-    color: var(--text-main);
+    background: var(--bg);
+    color: var(--text);
     font-family: var(--font);
     font-size: 13px;
-    line-height: 1.35;
+    line-height: 1.32;
     overflow-x: hidden;
   }
 
   button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
-  button { cursor: pointer; border: none; background: none; transition: transform 0.08s ease, opacity 0.12s ease, box-shadow 0.12s ease; }
+  button { cursor: pointer; border: none; background: none; transition: transform 0.08s ease, box-shadow 0.12s ease, opacity 0.12s ease; }
   button:active:not(:disabled) { transform: scale(0.96); }
   button:disabled { cursor: not-allowed; }
   .hidden { display: none !important; }
   .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Scrollbars */
   ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-track { background: #0a1522; }
-  ::-webkit-scrollbar-thumb { background: #2c557d; border-radius: 99px; }
+  ::-webkit-scrollbar-track { background: #09101c; }
+  ::-webkit-scrollbar-thumb { background: #2d4363; border-radius: 99px; }
 
+  /* BUTTONS */
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 6px 11px; border-radius: 7px; font-weight: 700; font-size: 12px;
     border: 1px solid transparent; white-space: nowrap;
   }
-  .btn-primary { background: var(--blue); color: #fff; border-color: #60a5fa; }
-  .btn-success { background: var(--green); color: #052e16; border-color: #34d399; }
-  .btn-warning { background: var(--gold); color: #1c1917; border-color: #fcd34d; }
-  .btn-danger  { background: var(--red); color: #fff; border-color: #f87171; }
+  .btn-ice     { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .btn-emerald { background: var(--emerald); color: #052e16; border-color: #34d399; }
+  .btn-amber   { background: var(--amber); color: #1c1917; border-color: #fcd34d; }
+  .btn-red     { background: var(--red); color: #fff; border-color: #f87171; }
   .btn-purple  { background: var(--purple); color: #fff; border-color: #c084fc; }
-  .btn-ghost   { background: var(--bg-card); color: var(--text-main); border-color: var(--border-ice); }
-  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
-  .btn-xs { padding: 2px 6px; font-size: 11px; }
+  .btn-ghost   { background: var(--surface); color: var(--text); border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-hi); border-color: #3c5478; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .btn-xs { padding: 2px 6px; font-size: 10.5px; border-radius: 5px; }
 
-  .panel { background: var(--bg-panel); border: 1px solid var(--border-ice); border-radius: 8px; padding: 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
   .input-field {
-    width: 100%; min-width: 0; background: var(--bg-deep);
-    border: 1px solid var(--border-ice); border-radius: 6px;
-    padding: 7px 9px; color: var(--text-main); outline: none;
+    width: 100%; min-width: 0; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 7px;
+    padding: 7px 10px; color: var(--text); outline: none;
   }
-  .input-field:focus { border-color: var(--cyan); }
+  .input-field:focus { border-color: var(--ice); }
 
   /* ================= LOBBY SCREEN ================= */
-  #lobbyScreen { min-height: 100vh; overflow-y: auto; padding: 14px; }
-  .lobby-wrap { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-  .brand-header {
-    text-align: center; padding: 16px 12px;
-    background: linear-gradient(180deg, #173250 0%, #0e1f33 100%);
-    border: 1px solid var(--border-bright); border-radius: 12px;
+  #lobbyScreen { min-height: 100vh; overflow-y: auto; padding: 18px 14px; }
+  .lobby-wrap { max-width: 740px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .brand-hero {
+    text-align: center; padding: 20px 14px;
+    background: linear-gradient(180deg, #162640 0%, #101b2d 100%);
+    border: 1px solid var(--line-hi); border-radius: 12px;
   }
-  .brand-title { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 0.4px; }
-  .brand-sub { color: var(--cyan); font-size: 12.5px; margin-top: 3px; font-weight: 600; }
+  .brand-hero h1 { font-size: 24px; font-weight: 900; letter-spacing: 0.6px; color: #fff; }
+  .brand-hero p  { color: var(--ice); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
   .join-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
-  .player-chip {
-    display: flex; align-items: center; gap: 6px;
-    background: var(--bg-card); border: 1px solid var(--border-ice);
-    border-radius: 6px; padding: 5px 7px;
+  .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 7px; }
+  .chip-row {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 7px; padding: 6px 8px;
   }
 
-  /* ================= GAME SCREEN: STRICT 100VH ON >= 900PX ================= */
-  #gameScreen {
-    width: 100%; min-height: 100vh;
-    display: flex; flex-direction: column;
-  }
-  @media (min-width: 900px) {
+  /* ================= GAME SCREEN: 100VH DESKTOP ================= */
+  #gameScreen { width: 100%; min-height: 100vh; display: flex; flex-direction: column; }
+  @media (min-width: 960px) {
     #gameScreen { height: 100vh; overflow: hidden; }
   }
 
-  /* TOP BAR (~42px, NO OVERFLOW) */
+  /* TOP BAR (40px) */
   .topbar {
-    flex: 0 0 auto; min-height: 42px;
+    flex: 0 0 40px; min-height: 40px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 4px 10px; background: #0c1a2b; border-bottom: 1px solid var(--border-ice);
+    padding: 4px 10px; background: #0e1726; border-bottom: 1px solid var(--line);
     flex-wrap: wrap;
   }
-  .brand-mini { font-weight: 800; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .stats-inline { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .stat-pill {
-    display: inline-flex; align-items: center; gap: 3px;
-    background: var(--bg-deep); border: 1px solid var(--border-ice);
-    padding: 2px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  .brand-mini { font-weight: 900; font-size: 14px; color: #fff; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .stats-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--bg); border: 1px solid var(--line);
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
   }
-  .stat-pill.ok { border-color: var(--green); color: #6ee7b7; }
-  .stat-pill.warn { border-color: var(--gold); color: #fcd34d; }
-  .stat-pill.danger { border-color: var(--red); color: #fca5a5; }
-  .stat-pill.blink { animation: pulseRed 0.8s infinite; background: #450a0a; border-color: #ef4444; color: #fecaca; }
-  @keyframes pulseRed { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
-  .top-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .pill.ok     { border-color: var(--emerald); color: #6ee7b7; }
+  .pill.warn   { border-color: var(--amber); color: #fcd34d; }
+  .pill.danger { border-color: var(--red); color: #fca5a5; }
+  .pill.blink  { animation: blinkRed 0.75s infinite; background: #450a0a; border-color: var(--red); color: #fecaca; }
+  @keyframes blinkRed { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .top-utils { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
-  /* MAIN 2-COLUMN GRID */
-  .main-grid {
+  /* MAIN 2-COLUMN WORKSPACE: 62% LEFT / 38% RIGHT */
+  .workspace {
     flex: 1; min-height: 0;
-    display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; padding: 8px;
+    display: grid; grid-template-columns: 62fr 38fr; gap: 8px; padding: 8px;
   }
-  @media (max-width: 899px) {
-    .main-grid { grid-template-columns: 1fr; overflow-y: auto; }
+  @media (max-width: 959px) {
+    .workspace { grid-template-columns: 1fr; overflow-y: auto; }
+  }
+  .col-left, .col-right { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+  /* MOVE BANNER */
+  .move-banner {
+    flex: 0 0 auto; background: #0c2e4e; border: 1.5px solid var(--ice);
+    color: #e0f2fe; border-radius: 8px; padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; font-weight: 800;
   }
 
-  .col-left, .col-right {
-    min-height: 0; display: flex; flex-direction: column; gap: 6px;
-  }
-
-  /* OBJECTIVES ROW */
-  .obj-row { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.15fr; gap: 6px; }
+  /* 1. OBJECTIVES & CRISIS (LARGE & CLEAR) */
+  .obj-row { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; }
+  @media (max-width: 600px) { .obj-row { grid-template-columns: 1fr; } }
   .obj-card {
-    background: var(--bg-panel); border: 1px solid var(--border-ice);
-    border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 11px; display: flex; flex-direction: column; gap: 5px;
   }
-  .obj-card.crisis { border-color: #b45309; background: #182130; }
-  .obj-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 800; }
-  .progress-track { width: 100%; height: 6px; background: var(--bg-deep); border-radius: 99px; overflow: hidden; border: 1px solid var(--border-ice); }
-  .progress-fill { height: 100%; background: var(--cyan); transition: width 0.2s ease; }
-  .progress-fill.crisis { background: var(--gold); }
+  .obj-card.crisis { border-color: #b45309; background: #191d2b; }
+  .obj-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 900; letter-spacing: 0.2px; }
+  .obj-num  { font-size: 15px; font-weight: 900; }
+  .progress-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .progress-fill { height: 100%; background: var(--ice); transition: width 0.2s ease; }
+  .progress-fill.amber { background: var(--amber); }
 
-  /* COLONY PANEL (WITH BACKGROUND IMAGE) */
+  /* 2. COLONY PANEL */
   .colony-box {
-    flex: 0 0 auto; position: relative; overflow: hidden;
-    border: 1px solid var(--border-bright); border-radius: 8px; padding: 7px 8px;
-    background: var(--bg-panel);
+    flex: 0 0 auto; background: var(--panel);
+    border: 1.5px solid #2e4b70; border-radius: 10px; padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 6px;
   }
-  .loc-bg-img {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; opacity: 0.22; pointer-events: none; z-index: 0;
-  }
-  .colony-content, .loc-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 5px; height: 100%; }
   .sec-head {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    font-size: 11.5px; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.3px;
+    font-size: 11.5px; font-weight: 900; color: var(--ice); text-transform: uppercase; letter-spacing: 0.4px;
   }
-  .gates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 5px; }
-  .gate-card { background: rgba(9, 19, 31, 0.78); border: 1px solid var(--border-ice); border-radius: 6px; padding: 4px 6px; }
-  .gate-title { font-size: 10.5px; color: var(--text-muted); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .gates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px; }
+  .gate-card { background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; }
+  .gate-title { font-size: 10.5px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 4px; }
 
-  /* TOKENS (IMAGE + CRISP FALLBACK) */
-  .tok-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  /* LARGE ROUND TOKENS */
+  .tok-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .tok {
-    width: 20px; height: 20px; border-radius: 50%; overflow: hidden;
+    width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    font-size: 10px; font-weight: 900; border: 1px solid var(--border-ice);
-    background: var(--bg-deep); color: var(--text-dim); flex-shrink: 0;
+    font-size: 11px; font-weight: 900; border: 1.5px solid var(--line);
+    background: var(--bg); color: var(--dim);
   }
   .tok img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .tok.zombie { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
-  .tok.barricade { background: #78350f; border-color: #f59e0b; color: #fde68a; }
-  .tok.noise { background: #4c1d95; border-color: #c084fc; color: #f3e8ff; }
+  .tok.zombie    { background: #7f1d1d; border-color: var(--red); color: #fecaca; }
+  .tok.barricade { background: #78350f; border-color: var(--amber); color: #fde68a; }
+  .tok.noise     { background: #4c1d95; border-color: #c084fc; color: #f3e8ff; }
   .legend-bar {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    font-size: 10.5px; color: var(--text-muted); padding-top: 3px; border-top: 1px dashed rgba(41,79,117,0.7);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-size: 10.5px; color: var(--muted); padding-top: 4px; border-top: 1px dashed var(--line);
   }
-  .legend-item { display: inline-flex; align-items: center; gap: 3px; }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
 
-  /* OUTER LOCATIONS (3x2 GRID, SAME STYLE AS COLONY) */
+  /* MOVE TARGET HIGHLIGHT */
+  .move-target {
+    cursor: pointer !important;
+    border-color: var(--ice) !important;
+    box-shadow: 0 0 0 2.5px var(--ice), 0 0 16px rgba(56, 189, 248, 0.75) !important;
+    animation: pulseMove 1s infinite;
+  }
+  @keyframes pulseMove {
+    0%, 100% { box-shadow: 0 0 0 2px var(--ice), 0 0 12px rgba(56,189,248,0.65); }
+    50%      { box-shadow: 0 0 0 3px #7dd3fc, 0 0 20px rgba(56,189,248,0.95); }
+  }
+
+  /* 3. OUTER LOCATIONS (BRIGHT, LARGE THUMBNAIL + COMPACT TOKEN/OCCUPANT FOOTER) */
   .outer-wrap {
-    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px;
-    background: var(--bg-panel); border: 1px solid var(--border-ice); border-radius: 8px; padding: 6px 8px;
+    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; overflow-y: auto;
   }
   .outer-grid {
-    flex: 1; min-height: 0;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px; align-items: start;
   }
-  @media (max-width: 640px) { .outer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; } }
+  @media (max-width: 680px) { .outer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 440px) { .outer-grid { grid-template-columns: 1fr; } }
+
   .loc-card {
-    position: relative; overflow: hidden; cursor: pointer;
-    background: var(--bg-card); border: 1.5px solid var(--border-ice);
-    border-radius: 7px; padding: 6px; display: flex; flex-direction: column;
+    background: var(--surface); border: 1.5px solid var(--line);
+    border-radius: 9px; overflow: hidden; display: flex; flex-direction: column;
   }
-  .loc-card.selected {
-    border-color: var(--cyan);
-    box-shadow: 0 0 0 1px var(--cyan), inset 0 0 14px rgba(34, 211, 238, 0.25);
+  .loc-card:hover { border-color: #3f5c85; }
+  .loc-img-wrap {
+    position: relative; width: 100%; height: 92px; background: #0d1726;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    border-bottom: 1px solid var(--line);
   }
-  .loc-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .loc-name { font-weight: 800; font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; }
-  .loc-deck-badge { font-size: 10px; font-weight: 800; background: rgba(9,19,31,0.85); border: 1px solid var(--border-ice); padding: 1px 5px; border-radius: 99px; color: var(--cyan); }
-  .loc-loot-icons { display: flex; align-items: center; gap: 4px; font-size: 11px; background: rgba(9,19,31,0.72); padding: 2px 5px; border-radius: 5px; width: fit-content; }
-  .occ-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: auto; }
+  .loc-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(1.06) contrast(1.03); }
+  .loc-deck-pill {
+    position: absolute; top: 5px; right: 5px;
+    background: rgba(11, 18, 32, 0.88); border: 1px solid var(--ice);
+    color: var(--ice); font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
+  }
+  .loc-body { padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+  .loc-title-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .loc-name { font-weight: 800; font-size: 12.5px; color: #fff; }
+  .loc-loot { font-size: 12px; letter-spacing: 1px; background: var(--bg); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+  .occ-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .occ-pill {
     display: inline-flex; align-items: center; gap: 4px;
-    background: rgba(9, 19, 31, 0.88); border: 1px solid var(--border-ice);
-    border-radius: 999px; padding: 1px 6px 1px 1px; font-size: 10.5px; cursor: pointer;
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 7px 1px 2px; font-size: 10.5px; font-weight: 600; cursor: pointer;
   }
-  .occ-pill:hover { border-color: var(--cyan); }
+  .occ-pill:hover { border-color: var(--ice); }
 
   /* AVATARS */
   .avatar {
     width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 9px; color: #fff; border: 1.5px solid var(--border-bright);
+    font-weight: 800; font-size: 9px; color: #fff; border: 1.5px solid var(--ice);
   }
-  .avatar.md { width: 38px; height: 38px; font-size: 12px; border-width: 2px; }
+  .avatar.lg { width: 58px; height: 58px; font-size: 18px; border-width: 2.5px; border-color: var(--amber); }
+  .avatar.md { width: 38px; height: 38px; font-size: 13px; border-width: 2px; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  /* ================= RIGHT COLUMN: OTHER PLAYERS & PERSONAL AREA ================= */
-  .others-bar {
-    flex: 0 0 auto; background: var(--bg-panel); border: 1px solid var(--border-ice);
-    border-radius: 8px; padding: 5px 8px; display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  /* ================= RIGHT COLUMN (38%) — PRIMARY CONTROL & PERSONAL ================= */
+  .players-bar {
+    flex: 0 0 auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 9px; padding: 5px 8px; display: flex; align-items: center; gap: 5px; overflow-x: auto;
   }
-  .other-chip {
+  .p-chip {
     flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
-    background: var(--bg-card); border: 1px solid var(--border-ice);
-    border-radius: 999px; padding: 3px 8px; font-size: 11.5px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; cursor: pointer;
   }
-  .other-chip.active-turn { border-color: var(--gold); background: #262116; }
-  .other-chip.exiled { opacity: 0.45; text-decoration: line-through; }
+  .p-chip.active-turn { border-color: var(--amber); background: #262015; }
+  .p-chip.exiled      { border-color: var(--red); background: #2b1216; }
   .p-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-  .personal-panel {
-    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px;
-    background: var(--bg-panel); border: 1.5px solid var(--border-bright);
-    border-radius: 8px; padding: 8px;
+  .control-panel {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px;
+    background: var(--panel); border: 1.5px solid #2e4b70;
+    border-radius: 10px; padding: 9px 10px;
   }
-  .personal-head {
-    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding-bottom: 5px; border-bottom: 1px solid var(--border-ice);
+
+  /* ROLE + TURN + LARGE END TURN BUTTON */
+  .turn-head {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--line);
   }
   .role-badge {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 8px; border-radius: 999px; font-weight: 800; font-size: 11.5px;
+    padding: 3px 9px; border-radius: 999px; font-weight: 900; font-size: 11.5px;
   }
-  .role-badge.survivor { background: #0c4a6e; border: 1px solid #38bdf8; color: #e0f2fe; }
-  .role-badge.betrayer { background: #7f1d1d; border: 1px solid #f87171; color: #fee2e2; }
+  .role-badge.survivor { background: #0c4a6e; border: 1px solid var(--ice); color: #e0f2fe; }
+  .role-badge.betrayer { background: #7f1d1d; border: 1px solid var(--red); color: #fee2e2; }
+  .role-badge.exiled   { background: #4c1d95; border: 1px solid #c084fc; color: #f3e8ff; }
   .role-badge img { width: 16px; height: 16px; object-fit: contain; }
-
-  /* DICE & ACTION BUTTONS ROW */
-  .dice-actions-row {
-    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  .btn-end-turn {
+    padding: 7px 14px; font-size: 13px; font-weight: 900; border-radius: 8px;
+    background: var(--emerald); color: #052e16; border: 1.5px solid #6ee7b7;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
   }
-  .dice-group { display: flex; align-items: center; gap: 6px; }
+  .btn-end-turn:disabled { background: #1e293b; color: #64748b; border-color: #334155; box-shadow: none; }
+
+  /* LARGE DICE (NO WHITE BORDER) + 4 LARGE ACTION BUTTONS */
+  .dice-row { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .die-btn {
-    position: relative; width: 42px; height: 42px; border-radius: 8px; overflow: hidden;
-    background: #f5f2e6; border: 2px solid #94a3b8;
-    display: flex; align-items: center; justify-content: center; padding: 2px;
+    width: 48px; height: 48px; border-radius: 10px; overflow: hidden;
+    background: transparent; border: none; padding: 0;
+    display: flex; align-items: center; justify-content: center;
   }
-  .die-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .die-btn.selected {
-    border-color: var(--gold);
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
-    transform: translateY(-2px);
-  }
-  .die-btn.used {
-    background: #1e293b; border: 2px dashed #475569; opacity: 0.35; filter: grayscale(1);
-  }
-  .die-fallback { font-size: 18px; font-weight: 900; color: #0f172a; }
+  .die-btn img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.13); }
+  .die-btn.selected { box-shadow: 0 0 0 3px var(--amber), 0 0 14px rgba(245, 158, 11, 0.85); transform: translateY(-2px); }
+  .die-btn.used { opacity: 0.25; filter: grayscale(1); }
+  .dice-hint { font-size: 11px; color: var(--muted); font-weight: 600; flex: 1; min-width: 120px; }
 
-  .actions-group { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; min-width: 210px; }
+  .actions-grid { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .act-btn {
-    padding: 6px 4px; border-radius: 7px; font-weight: 800; font-size: 11.5px;
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 9px 4px; border-radius: 9px; font-weight: 900; font-size: 12.5px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
     border: 1.5px solid transparent;
   }
-  .act-btn.ready.act-move  { background: #1d4ed8; color: #fff; border-color: #60a5fa; box-shadow: 0 0 10px rgba(59,130,246,0.65); }
-  .act-btn.ready.act-atk   { background: #dc2626; color: #fff; border-color: #f87171; box-shadow: 0 0 10px rgba(239,68,68,0.65); }
-  .act-btn.ready.act-bar   { background: #d97706; color: #fff; border-color: #fbbf24; box-shadow: 0 0 10px rgba(245,158,11,0.65); }
-  .act-btn.ready.act-srch  { background: #059669; color: #fff; border-color: #34d399; box-shadow: 0 0 10px rgba(16,185,129,0.65); }
-  .act-btn.ready.act-clean { background: #7c3aed; color: #fff; border-color: #a78bfa; box-shadow: 0 0 10px rgba(139,92,246,0.65); }
+  .act-btn .act-ico { font-size: 16px; line-height: 1; }
+  .act-btn.ready.act-move  { background: #2563eb; color: #fff; border-color: #60a5fa; box-shadow: 0 0 12px rgba(59,130,246,0.65); }
+  .act-btn.ready.act-move.active-mode { background: #0284c7; border-color: #fde047; box-shadow: 0 0 16px rgba(253,224,71,0.9); }
+  .act-btn.ready.act-atk   { background: var(--red); color: #fff; border-color: #fca5a5; box-shadow: 0 0 12px rgba(239,68,68,0.65); }
+  .act-btn.ready.act-bar   { background: var(--amber); color: #1c1917; border-color: #fde68a; box-shadow: 0 0 12px rgba(245,158,11,0.65); }
+  .act-btn.ready.act-srch  { background: var(--emerald); color: #052e16; border-color: #6ee7b7; box-shadow: 0 0 12px rgba(16,185,129,0.65); }
+  .act-btn.ready.act-clean { background: var(--purple); color: #fff; border-color: #d8b4fe; box-shadow: 0 0 12px rgba(168,85,247,0.65); }
   .act-btn:disabled {
-    background: #1e293b !important; color: #64748b !important; border-color: #334155 !important;
-    box-shadow: none !important; filter: grayscale(1); opacity: 0.55;
+    background: #1a2436 !important; color: #526580 !important; border-color: #28364d !important;
+    box-shadow: none !important; opacity: 0.6;
   }
 
-  /* ALL SURVIVORS EXPOSED */
-  .survs-list {
-    flex: 1; min-height: 0; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 5px; padding-right: 2px;
+  /* HERO SELECTED SURVIVOR CARD (BIG & CLEAR) + QUICK SWITCH CHIPS */
+  .surv-switcher { display: flex; align-items: center; gap: 5px; overflow-x: auto; flex: 0 0 auto; }
+  .surv-tab {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface); border: 1.5px solid var(--line);
+    border-radius: 999px; padding: 2px 9px 2px 2px; font-size: 11px; font-weight: 700; white-space: nowrap;
   }
-  .surv-card {
-    background: var(--bg-card); border: 1.5px solid var(--border-ice);
-    border-radius: 7px; padding: 6px 8px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  .surv-tab.selected { border-color: var(--amber); background: #262015; color: #fde68a; }
+
+  .hero-surv-card {
+    flex: 0 0 auto; background: linear-gradient(135deg, #1a2a44 0%, #132036 100%);
+    border: 1.5px solid var(--ice); border-radius: 10px; padding: 8px 10px;
+    display: flex; align-items: center; gap: 10px;
   }
-  .surv-card.selected { border-color: var(--gold); background: #1c324a; box-shadow: 0 0 8px rgba(245,158,11,0.3); }
-  .surv-body { flex: 1; min-width: 0; }
-  .surv-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .surv-name { font-weight: 800; font-size: 12.5px; color: #fff; }
-  .surv-loc { font-size: 10.5px; color: var(--cyan); font-weight: 700; }
-  .surv-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+  .hero-surv-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .hero-surv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .hero-surv-name { font-size: 16px; font-weight: 900; color: #fff; }
+  .hero-surv-loc  { font-size: 11px; font-weight: 700; color: var(--ice); white-space: nowrap; }
+  .tag-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .tag {
-    font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
-    background: var(--bg-deep); border: 1px solid var(--border-ice); color: var(--text-main);
+    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
   }
-  .tag.atk { border-color: #f87171; color: #fca5a5; }
-  .tag.srch { border-color: #38bdf8; color: #bae6fd; }
-  .tag.skill { border-color: #fbbf24; color: #fde68a; }
-  .tag.wpn { border-color: #c084fc; color: #e9d5ff; }
-  .tag.wound { border-color: #ef4444; background: #450a0a; color: #fecaca; }
-  .surv-skill-desc { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+  .tag.atk   { border-color: var(--red); color: #fca5a5; }
+  .tag.srch  { border-color: var(--ice); color: #bae6fd; }
+  .tag.skill { border-color: var(--amber); color: #fde68a; }
+  .tag.wpn   { border-color: #c084fc; color: #e9d5ff; }
+  .tag.wound { border-color: var(--red); background: #450a0a; color: #fecaca; }
+  .hero-skill-desc { font-size: 11.5px; color: #cbd5e1; }
 
-  /* HAND CARDS (3:4 PORTRAIT, OBJECT-FIT: CONTAIN — NEVER CROPPED) */
-  .hand-section { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
-  .hand-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
+  /* HAND CARDS (COMPACT, FULL 3:4 CONTAIN) */
+  .hand-wrap {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px;
+    border-top: 1px solid var(--line); padding-top: 6px;
+  }
+  .hand-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .hand-scroll { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
   .item-card {
-    flex: 0 0 96px; background: var(--bg-card-hi); border: 1px solid var(--border-ice);
-    border-radius: 6px; padding: 4px; display: flex; flex-direction: column; gap: 3px;
+    flex: 0 0 92px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 7px; padding: 4px; display: flex; flex-direction: column; gap: 3px;
   }
   .item-img-box {
-    width: 100%; aspect-ratio: 3 / 4; border-radius: 4px; overflow: hidden;
-    background: #08111c; border: 1px solid var(--border-ice);
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    width: 100%; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden;
+    background: #080f1a; display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .item-img-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .item-name { font-size: 10.5px; font-weight: 800; color: #fff; text-align: center; }
-  .item-type { font-size: 9.5px; color: var(--cyan); font-weight: 700; text-align: center; }
-  .item-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: auto; }
+  .item-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 
-  /* MODALS & TOAST */
+  /* MODALS, EXPOSURE DIE SPIN, TOAST */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(4, 10, 18, 0.86);
+    position: fixed; inset: 0; background: rgba(4, 9, 18, 0.85);
     z-index: 900; display: flex; align-items: center; justify-content: center; padding: 12px;
   }
   .modal-box {
-    background: var(--bg-panel); border: 1.5px solid var(--border-bright);
-    border-radius: 12px; width: 100%; max-width: 580px; max-height: 86vh;
+    background: var(--panel); border: 1.5px solid var(--line-hi);
+    border-radius: 12px; width: 100%; max-width: 560px; max-height: 86vh;
     display: flex; flex-direction: column; overflow: hidden;
   }
   .modal-head {
-    padding: 9px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-ice);
-    display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 14px;
+    padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 14px;
   }
-  .modal-body { padding: 10px 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 7px; }
-  .modal-foot { padding: 8px 12px; background: var(--bg-card); border-top: 1px solid var(--border-ice); display: flex; justify-content: flex-end; gap: 6px; }
+  .modal-body { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .modal-foot { padding: 9px 12px; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 6px; }
+
+  .exp-stage {
+    width: 116px; height: 116px; margin: 6px auto; border-radius: 16px; overflow: hidden;
+    background: #0a1424; border: 2.5px solid var(--red);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .exp-stage.rolling { animation: expSpin 0.22s linear infinite; border-color: var(--amber); }
+  .exp-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  @keyframes expSpin {
+    0%   { transform: rotate(0deg) scale(0.95); }
+    50%  { transform: rotate(180deg) scale(1.06); }
+    100% { transform: rotate(360deg) scale(0.95); }
+  }
 
   .toast-wrap {
-    position: fixed; top: 48px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
     z-index: 1200; display: flex; flex-direction: column; gap: 5px;
-    pointer-events: none; width: 92%; max-width: 400px;
+    pointer-events: none; width: 92%; max-width: 440px;
   }
   .toast {
-    background: #172d47; border: 1.5px solid var(--cyan);
-    color: #fff; padding: 7px 10px; border-radius: 6px;
+    background: #172740; border: 1.5px solid var(--ice);
+    color: #fff; padding: 7px 12px; border-radius: 8px;
     font-weight: 700; font-size: 12.5px; text-align: center;
   }
   .toast.err { border-color: var(--red); background: #3b1219; }
-  .toast.ok  { border-color: var(--green); background: #0d2f26; }
+  .toast.ok  { border-color: var(--emerald); background: #0d2f26; }
 
   /* 9-STEP TUTORIAL */
   .tut-overlay { position: fixed; inset: 0; z-index: 1100; pointer-events: none; }
   .tut-ring {
-    position: fixed; border: 3px solid var(--gold); border-radius: 9px;
-    pointer-events: none; box-shadow: 0 0 0 9999px rgba(5, 12, 22, 0.72);
+    position: fixed; border: 3px solid var(--amber); border-radius: 10px;
+    pointer-events: none; box-shadow: 0 0 0 9999px rgba(5, 11, 20, 0.72);
     transition: all 0.18s ease;
   }
   .tut-box {
-    position: fixed; pointer-events: auto; background: #10243b;
-    border: 2px solid var(--gold); border-radius: 10px;
-    padding: 10px; width: min(350px, calc(100vw - 24px)); z-index: 1105;
+    position: fixed; pointer-events: auto; background: #102038;
+    border: 2px solid var(--amber); border-radius: 10px;
+    padding: 12px; width: min(360px, calc(100vw - 24px)); z-index: 1105;
   }
-  .tut-title { font-weight: 800; font-size: 13.5px; color: var(--gold); margin-bottom: 4px; }
-  .tut-desc { font-size: 12.5px; color: var(--text-main); margin-bottom: 8px; }
-  .tut-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .tut-title { font-weight: 900; font-size: 13.5px; color: var(--amber); margin-bottom: 4px; }
+  .tut-desc  { font-size: 12.5px; color: var(--text); margin-bottom: 10px; }
+  .tut-foot  { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 </style>
 </head>
 <body>
@@ -386,41 +429,41 @@
 <!-- ==================== LOBBY SCREEN ==================== -->
 <div id="lobbyScreen">
   <div class="lobby-wrap">
-    <div class="brand-header">
-      <div class="brand-title">❄️ DEAD OF WINTER</div>
-      <div class="brand-sub">Sinh Tồn Hợp Tác • 2–10 Người • Zombie &amp; Kẻ Phản Bội</div>
+    <div class="brand-hero">
+      <h1>❄️ DEAD OF WINTER</h1>
+      <p>Sinh Tồn Hợp Tác • 2–10 Người • Modern Tactical Winter Dashboard</p>
     </div>
 
     <div class="panel">
-      <div class="sec-head" style="margin-bottom:6px;"><span>1. Hồ sơ người chơi</span></div>
+      <div class="sec-head" style="margin-bottom:7px;"><span>1. Hồ sơ người chơi</span></div>
       <div class="join-row">
         <input id="playerNameInput" class="input-field" maxlength="18" placeholder="Nhập tên của bạn (VD: Minh Quân)">
-        <button class="btn btn-ghost" onclick="saveProfile()">Lưu tên</button>
+        <button type="button" class="btn btn-ghost" onclick="event.preventDefault();saveProfile()">Lưu tên</button>
       </div>
     </div>
 
     <div class="panel">
-      <div class="sec-head" style="margin-bottom:6px;"><span>2. Chế độ chơi</span></div>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:10px;">
-        <button class="btn btn-primary" onclick="startOfflineMode(false)">🎮 Chơi Offline với Bot</button>
-        <button class="btn btn-warning" onclick="startOfflineMode(true)">🎓 Tập sự (9 bước)</button>
-        <button class="btn btn-success" onclick="createOnlineRoom()">🌐 Tạo Phòng Online</button>
+      <div class="sec-head" style="margin-bottom:7px;"><span>2. Chọn chế độ chơi</span></div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
+        <button type="button" class="btn btn-ice" onclick="event.preventDefault();startOfflineMode(false)">🎮 Chơi Offline với Bot</button>
+        <button type="button" class="btn btn-amber" onclick="event.preventDefault();startOfflineMode(true)">🎓 Tập sự (9 bước)</button>
+        <button type="button" class="btn btn-emerald" onclick="event.preventDefault();createOnlineRoom()">🌐 Tạo Phòng Online</button>
       </div>
       <div class="sec-head" style="margin-bottom:5px;"><span>Vào Phòng Online bằng Mã</span></div>
       <div class="join-row">
         <input id="joinCodeInput" class="input-field" maxlength="8" placeholder="Nhập mã phòng (VD: DW4821)" style="text-transform:uppercase;">
-        <button class="btn btn-purple" onclick="joinOnlineRoom()">Vào phòng</button>
+        <button type="button" class="btn btn-purple" onclick="event.preventDefault();joinOnlineRoom()">Vào phòng</button>
       </div>
     </div>
 
     <div id="roomWaitPanel" class="panel hidden">
-      <div class="sec-head" style="margin-bottom:6px;">
-        <span>Phòng Chờ: <strong id="waitRoomCode" style="color:var(--gold);">---</strong></span>
+      <div class="sec-head" style="margin-bottom:8px;">
+        <span>Phòng Chờ: <strong id="waitRoomCode" style="color:var(--amber);">---</strong></span>
         <span id="waitModeTag" class="tag">Online</span>
       </div>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:8px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:8px;">
         <div>
-          <label style="font-size:11px; color:var(--text-muted);">Độ dài ván</label>
+          <label style="font-size:11px; color:var(--muted);">Độ dài ván</label>
           <select id="cfgRounds" class="input-field" onchange="syncRoomConfig()">
             <option value="tutorial">Tập sự (3 vòng + 9 bước)</option>
             <option value="4" selected>Nhanh (4 vòng)</option>
@@ -429,7 +472,7 @@
           </select>
         </div>
         <div>
-          <label style="font-size:11px; color:var(--text-muted);">Số Kẻ Phản Bội</label>
+          <label style="font-size:11px; color:var(--muted);">Số Kẻ Phản Bội</label>
           <select id="cfgBetrayers" class="input-field" onchange="syncRoomConfig()">
             <option value="0">0 (Thuần hợp tác)</option>
             <option value="1" selected>1 Kẻ Phản Bội</option>
@@ -439,124 +482,127 @@
       </div>
       <div id="waitPlayersGrid" class="lobby-grid" style="margin-bottom:8px;"></div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn btn-ghost" onclick="addBotToRoom()">+ Thêm Bot</button>
-        <button class="btn btn-success" onclick="hostStartGame()">▶ Bắt đầu ván chơi</button>
-        <button class="btn btn-danger" onclick="leaveRoom()">Rời phòng</button>
+        <button type="button" class="btn btn-ghost" onclick="event.preventDefault();addBotToRoom()">+ Thêm Bot</button>
+        <button type="button" class="btn btn-emerald" onclick="event.preventDefault();hostStartGame()">▶ Bắt đầu ván chơi</button>
+        <button type="button" class="btn btn-red" onclick="event.preventDefault();leaveRoom()">Rời phòng</button>
       </div>
     </div>
 
     <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-      <button class="btn btn-ghost btn-sm" onclick="openCodexModal()">📚 100 Nhân vật &amp; 10 Kỹ năng</button>
-      <button class="btn btn-ghost btn-sm" onclick="openRulesModal()">📜 Luật chơi</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();openCodexModal()">📚 100 Nhân vật &amp; 10 Kỹ năng</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();openRulesModal()">📜 Luật chơi</button>
     </div>
   </div>
 </div>
 
-<!-- ==================== GAME SCREEN (100VH SINGLE PAGE) ==================== -->
+<!-- ==================== GAME SCREEN (100VH DASHBOARD) ==================== -->
 <div id="gameScreen" class="hidden">
-  <!-- TOP BAR (~42px) -->
+  <!-- TOP BAR (40px) -->
   <div class="topbar">
     <div class="brand-mini">❄️ Dead of Winter</div>
-    <div class="stats-inline" id="statsBar">
-      <span class="stat-pill" id="stRound">Vòng 1/4</span>
-      <span class="stat-pill" id="stPop">Dân: 0</span>
-      <span class="stat-pill ok" id="stMorale">Morale: 5</span>
-      <span class="stat-pill" id="stFood">Ăn: 3</span>
-      <span class="stat-pill" id="stWaste">Rác: 0/10</span>
-      <span class="stat-pill warn" id="stTimer">⏱ 02:00</span>
+    <div class="stats-row" id="statsBar">
+      <span class="pill" id="stRound">Vòng 1/4</span>
+      <span class="pill" id="stPop">Dân: 0</span>
+      <span class="pill ok" id="stMorale">Morale: 5</span>
+      <span class="pill" id="stFood">Ăn: 3</span>
+      <span class="pill" id="stWaste">Rác: 0/10</span>
+      <span class="pill warn" id="stTimer">⏱ 02:00</span>
     </div>
-    <div class="top-actions">
-      <button class="btn btn-warning btn-xs" onclick="startTutorial(0)">🎓 Hướng dẫn</button>
-      <button class="btn btn-ghost btn-xs" onclick="openCodexModal()">📚 NV &amp; Bài</button>
-      <button class="btn btn-ghost btn-xs" onclick="openExileModal()">⚖️ Trục xuất</button>
-      <button class="btn btn-ghost btn-xs" onclick="openChatModal()">💬 Chat</button>
-      <button class="btn btn-danger btn-xs" onclick="confirmExitGame()">Sảnh</button>
+    <div class="top-utils">
+      <button type="button" class="btn btn-amber btn-xs" onclick="event.preventDefault();startTutorial(0)">🎓 Hướng dẫn</button>
+      <button type="button" class="btn btn-ghost btn-xs" onclick="event.preventDefault();openCodexModal()">📚 NV &amp; Bài</button>
+      <button type="button" class="btn btn-ghost btn-xs" onclick="event.preventDefault();openExileModal()">⚖️ Trục xuất</button>
+      <button type="button" class="btn btn-ghost btn-xs" onclick="event.preventDefault();openChatModal()">💬 Chat</button>
+      <button type="button" class="btn btn-red btn-xs" onclick="event.preventDefault();confirmExitGame()">🏠 Sảnh</button>
     </div>
   </div>
 
-  <!-- MAIN 2-COLUMN WORKSPACE -->
-  <div class="main-grid">
-    <!-- LEFT COLUMN: MAP & OBJECTIVES -->
+  <!-- 2-COLUMN WORKSPACE (62% / 38%) -->
+  <div class="workspace">
+    <!-- LEFT COLUMN: OBJECTIVES, COLONY & 6 OUTER LOCATIONS -->
     <div class="col-left">
+      <div id="moveBanner" class="move-banner hidden">
+        <span>🚶 Đang chọn đích di chuyển — bấm vào khu phát sáng viền xanh!</span>
+        <button type="button" class="btn btn-red btn-xs" onclick="event.preventDefault();toggleMoveMode()">Hủy</button>
+      </div>
+
       <div class="obj-row">
         <div class="obj-card" id="mainObjCard">
           <div class="obj-head">
-            <span>🧟 MỤC TIÊU CHÍNH</span>
-            <span id="mainObjCount" style="color:var(--cyan);">0/6</span>
+            <span style="color:var(--ice);">🧟 MỤC TIÊU CHÍNH</span>
+            <span class="obj-num" id="mainObjCount" style="color:var(--ice);">0/6</span>
           </div>
-          <div style="font-size:11px; color:var(--text-muted);">Tiêu diệt đủ Zombie trước khi hết vòng để thắng.</div>
-          <div class="progress-track"><div id="mainObjBar" class="progress-fill" style="width:0%"></div></div>
+          <div style="font-size:11.5px; color:var(--muted);">Tiêu diệt đủ Zombie trước khi hết vòng để thắng.</div>
+          <div class="progress-bar"><div id="mainObjBar" class="progress-fill" style="width:0%"></div></div>
         </div>
 
         <div class="obj-card crisis" id="crisisCard">
           <div class="obj-head">
-            <span style="color:var(--gold);">🏮 KHỦNG HOẢNG</span>
-            <span id="crisisCount" style="color:var(--gold);">0/2</span>
+            <span style="color:var(--amber);">🏮 KHỦNG HOẢNG</span>
+            <span class="obj-num" id="crisisCount" style="color:var(--amber);">0 / 2</span>
           </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <div style="font-size:11px;">
-              <div id="crisisDesc">Cần: <strong>Lương thực</strong></div>
-              <div style="font-size:10px; color:#6ee7b7;">Thưởng: +1 Morale &amp; +1 Ăn</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="font-size:11.5px;">
+              <div id="crisisDesc">Cần: <strong>Lương thực</strong> • Thưởng: +1 Morale &amp; +1 Ăn</div>
             </div>
-            <button class="btn btn-warning btn-xs" onclick="openCrisisModal()">⚡ Góp bài</button>
+            <button type="button" class="btn btn-amber btn-sm" id="btnCrisisModal" onclick="event.preventDefault();event.stopPropagation();openCrisisModal()">⚡ Góp bài</button>
           </div>
-          <div class="progress-track"><div id="crisisBar" class="progress-fill crisis" style="width:0%"></div></div>
+          <div class="progress-bar"><div id="crisisBar" class="progress-fill amber" style="width:0%"></div></div>
         </div>
       </div>
 
       <!-- COLONY -->
-      <div class="colony-box" id="colonyPanel">
-        <img id="colonyBgImg" class="loc-bg-img" alt="Colony">
-        <div class="colony-content">
-          <div class="sec-head">
-            <span>🏠 KHU TRÚ ẨN (COLONY)</span>
-            <span id="colonyWasteTag" style="color:var(--text-muted);">Rác: 0/10</span>
-          </div>
-          <div class="gates-grid" id="colonyGates"></div>
-          <div class="occ-row" id="colonyOccupants"></div>
-          <div class="legend-bar" id="tokenLegend"></div>
+      <div class="colony-box" id="colonyPanel" onclick="handleLocationClick('colony')">
+        <div class="sec-head">
+          <span>🏠 KHU TRÚ ẨN (COLONY)</span>
+          <span id="colonyWasteTag" style="color:var(--muted);">Rác: 0/10</span>
         </div>
+        <div class="gates-grid" id="colonyGates"></div>
+        <div class="occ-row" id="colonyOccupants"></div>
+        <div class="legend-bar" id="tokenLegend"></div>
       </div>
 
-      <!-- 6 OUTER LOCATIONS (3x2) -->
+      <!-- 6 OUTER LOCATIONS -->
       <div class="outer-wrap" id="outerPanel">
         <div class="sec-head">
           <span>🗺️ 6 KHU NGOÀI TRẠI TRÚ ẨN (30 LÁ/KHU)</span>
-          <span style="font-size:10.5px; color:var(--text-muted);">Bấm khu để chọn đích di chuyển</span>
+          <span style="font-size:10.5px; color:var(--muted);">Bấm "Đi" bên phải để chọn khu</span>
         </div>
         <div class="outer-grid" id="outerGrid"></div>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: OTHER PLAYERS & PERSONAL AREA -->
+    <!-- RIGHT COLUMN: PLAYERS, DICE, BIG ACTIONS, HERO SURVIVOR & HAND -->
     <div class="col-right">
-      <!-- OTHER PLAYERS BAR -->
-      <div class="others-bar" id="othersBar"></div>
+      <div class="players-bar" id="othersBar"></div>
 
-      <!-- PERSONAL PANEL -->
-      <div class="personal-panel" id="personalPanel">
-        <div class="personal-head">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <div class="control-panel" id="personalPanel">
+        <div class="turn-head">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
             <span id="myRoleBadge" class="role-badge survivor">🛡️ PHE DÂN</span>
-            <span style="font-size:12px; font-weight:700;">Lượt: <strong id="turnPlayerName" style="color:var(--gold);">---</strong></span>
+            <span style="font-size:12px; font-weight:700;">Lượt: <strong id="turnPlayerName" style="color:var(--amber);">---</strong></span>
           </div>
-          <button class="btn btn-success btn-sm" id="btnEndTurn" onclick="endMyTurn()">Xong lượt →</button>
+          <button type="button" class="btn-end-turn" id="btnEndTurn" onclick="event.preventDefault();endMyTurn()">Xong lượt →</button>
         </div>
 
-        <!-- DICE (IMAGES) + 4 ACTION BUTTONS -->
-        <div class="dice-actions-row">
-          <div class="dice-group" id="diceRow"></div>
-          <div class="actions-group" id="actionGrid"></div>
+        <!-- BIG DICE -->
+        <div class="dice-row">
+          <div id="diceRow" style="display:flex; align-items:center; gap:7px;"></div>
+          <span class="dice-hint" id="diceHint">Chọn 1 viên xúc xắc để mở sáng hành động</span>
         </div>
 
-        <!-- ALL SURVIVORS EXPOSED -->
-        <div class="survs-list" id="mySurvsList"></div>
+        <!-- 4 BIG ACTION BUTTONS -->
+        <div class="actions-grid" id="actionGrid"></div>
 
-        <!-- HAND CARDS (3:4 CONTAIN) -->
-        <div class="hand-section" id="handSection">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-muted); font-weight:700;">
-            <span>Bài trên tay (<span id="handCount">0</span>) — Bấm ảnh phóng to:</span>
-            <span id="statusLog" class="truncate" style="max-width:52%; color:var(--cyan);">Sẵn sàng!</span>
+        <!-- QUICK SURVIVOR SWITCHER + HERO CARD -->
+        <div class="surv-switcher" id="survSwitcher"></div>
+        <div id="heroSurvBox"></div>
+
+        <!-- COMPACT 3:4 HAND CARDS -->
+        <div class="hand-wrap" id="handSection">
+          <div class="hand-head">
+            <span>Bài trên tay (<span id="handCount">0</span>) — Bấm ảnh phóng to</span>
+            <span id="statusLog" class="truncate" style="max-width:48%; color:var(--ice);">Sẵn sàng!</span>
           </div>
           <div class="hand-scroll" id="handRow"></div>
         </div>
@@ -570,11 +616,11 @@
   <div class="modal-box">
     <div class="modal-head">
       <span id="modalTitle">Tiêu đề</span>
-      <button class="btn btn-ghost btn-xs" onclick="closeModal()">✕</button>
+      <button type="button" class="btn btn-ghost btn-xs" onclick="event.preventDefault();closeModal()">✕</button>
     </div>
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-foot" id="modalFoot">
-      <button class="btn btn-ghost btn-sm" onclick="closeModal()">Đóng</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();closeModal()">Đóng</button>
     </div>
   </div>
 </div>
@@ -586,10 +632,10 @@
     <div class="tut-title" id="tutTitle">Bước 1/9</div>
     <div class="tut-desc" id="tutDesc">...</div>
     <div class="tut-foot">
-      <button class="btn btn-ghost btn-xs" onclick="closeTutorial()">Đóng</button>
+      <button type="button" class="btn btn-ghost btn-xs" onclick="event.preventDefault();closeTutorial()">Đóng</button>
       <div style="display:flex; gap:5px;">
-        <button class="btn btn-ghost btn-xs" id="tutPrev" onclick="stepTutorial(-1)">← Trước</button>
-        <button class="btn btn-warning btn-xs" id="tutNext" onclick="stepTutorial(1)">Tiếp →</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="tutPrev" onclick="event.preventDefault();stepTutorial(-1)">← Trước</button>
+        <button type="button" class="btn btn-amber btn-xs" id="tutNext" onclick="event.preventDefault();stepTutorial(1)">Tiếp →</button>
       </div>
     </div>
   </div>
@@ -597,17 +643,14 @@
 
 <script>
 /* =========================================================================
- * SMART MULTI-PATH IMAGE LOADER (ROOT + ASSETS/, .png/.webp/.jpg, NO LOOP)
+ * 1. SMART MULTI-PATH IMAGE LOADER (ROOT + ASSETS/, .png/.webp/.jpg)
  * ========================================================================= */
 function buildCandidates(folder, names, exts = ['.png', '.webp', '.jpg']) {
   const list = [];
   for (const base of ['', 'assets/']) {
     for (const n of names) {
-      if (/\.(png|webp|jpg|jpeg|svg)$/i.test(n)) {
-        list.push(`${base}${folder}/${n}`);
-      } else {
-        for (const ext of exts) list.push(`${base}${folder}/${n}${ext}`);
-      }
+      if (/\.(png|webp|jpg|jpeg|svg)$/i.test(n)) list.push(`${base}${folder}/${n}`);
+      else for (const ext of exts) list.push(`${base}${folder}/${n}${ext}`);
     }
   }
   return list;
@@ -615,7 +658,7 @@ function buildCandidates(folder, names, exts = ['.png', '.webp', '.jpg']) {
 
 window.handleImgFallback = function (img) {
   const list = (img.dataset.cands || '').split('|').filter(Boolean);
-  let idx = parseInt(img.dataset.idx || '0', 10) + 1;
+  const idx = parseInt(img.dataset.idx || '0', 10) + 1;
   if (idx < list.length) {
     img.dataset.idx = String(idx);
     img.src = list[idx];
@@ -639,64 +682,76 @@ function smartImgHtml(cands, alt, cls = '', fbHtml = '') {
   return `<img class="${cls}" src="${first}" alt="${alt}" data-cands="${dataCands}" data-idx="0" data-fb="${safeFb}" onerror="handleImgFallback(this)">`;
 }
 
+function diceSvgFallback(val) {
+  const pips = {
+    1: [[24,24]],
+    2: [[14,14],[34,34]],
+    3: [[13,13],[24,24],[35,35]],
+    4: [[14,14],[34,14],[14,34],[34,34]],
+    5: [[13,13],[35,13],[24,24],[13,35],[35,35]],
+    6: [[14,12],[34,12],[14,24],[34,24],[14,36],[34,36]]
+  }[val] || [[24,24]];
+  const dots = pips.map(([cx,cy]) => `<circle cx="${cx}" cy="${cy}" r="4.1" fill="${val===1?'#dc2626':'#1e293b'}"/>`).join('');
+  return `<svg viewBox="0 0 48 48" width="48" height="48"><rect x="1" y="1" width="46" height="46" rx="9" fill="#efe9d5" stroke="#94a3b8" stroke-width="2"/>${dots}</svg>`;
+}
+
+function exposureSvgFallback(type) {
+  if (type === 'blank') return `<svg viewBox="0 0 80 80" width="88" height="88"><rect x="4" y="4" width="72" height="72" rx="14" fill="#0f2942" stroke="#38bdf8" stroke-width="3"/><text x="40" y="50" text-anchor="middle" fill="#6ee7b7" font-size="34" font-weight="900">✓</text></svg>`;
+  if (type === 'wound') return `<svg viewBox="0 0 80 80" width="88" height="88"><rect x="4" y="4" width="72" height="72" rx="14" fill="#3b0d14" stroke="#ef4444" stroke-width="3"/><text x="40" y="52" text-anchor="middle" fill="#fca5a5" font-size="36">🩸</text></svg>`;
+  if (type === 'frostbite') return `<svg viewBox="0 0 80 80" width="88" height="88"><rect x="4" y="4" width="72" height="72" rx="14" fill="#0c2e4e" stroke="#38bdf8" stroke-width="3"/><text x="40" y="52" text-anchor="middle" fill="#bae6fd" font-size="36">❄️</text></svg>`;
+  return `<svg viewBox="0 0 80 80" width="88" height="88"><rect x="4" y="4" width="72" height="72" rx="14" fill="#450a0a" stroke="#dc2626" stroke-width="3"/><text x="40" y="52" text-anchor="middle" fill="#fecaca" font-size="36">🦷</text></svg>`;
+}
+
 function getCharCandidates(id) {
   const n = Number(id);
   const pad = String(n).padStart(3, '0');
   return buildCandidates('character', [`${pad}_character${n}.png`, `${pad}_character${n}.webp`]);
 }
-
 function getLocCandidates(locId) {
   const map = {
-    colony:      ['colony'],
-    supermarket: ['supermarket', 'grocery', 'market'],
-    hospital:    ['hospital'],
-    school:      ['school'],
-    police:      ['police', 'police_station'],
-    gas:         ['gas', 'gas_station'],
-    library:     ['library']
+    colony: ['colony'], supermarket: ['supermarket','grocery','market'],
+    hospital: ['hospital'], school: ['school'], police: ['police','police_station'],
+    gas: ['gas','gas_station'], library: ['library']
   };
-  return buildCandidates('locations', map[locId] || [locId], ['.png', '.webp', '.jpg']);
+  return buildCandidates('locations', map[locId] || [locId], ['.png','.webp','.jpg']);
 }
-
 function getDiceCandidates(val) {
-  return buildCandidates('dice', [`${val}`, `d${val}`, `dice${val}`, `dice_${val}`], ['.png', '.webp']);
+  return buildCandidates('dice', [`${val}`, `die${val}`, `dice${val}`, `d${val}`, `dice_${val}`], ['.png','.webp']);
 }
-
+function getExposureCandidates(type) {
+  const map = {
+    blank:     ['exposure_blank','exp_safe','safe','blank'],
+    wound:     ['exposure_wound','exp_wound','wound'],
+    frostbite: ['exposure_frostbite','exp_frost','frostbite'],
+    bite:      ['exposure_bite','exp_bite','bite']
+  };
+  return buildCandidates('dice', map[type] || [type], ['.png','.webp']);
+}
 function getTokenCandidates(type) {
-  const map = {
-    zombie:    ['zombie', 'z'],
-    barricade: ['barricade', 'rao', 'barrier'],
-    noise:     ['noise', 'on'],
-    wound:     ['wound', 'blood']
-  };
-  return buildCandidates('tokens', map[type] || [type], ['.png', '.webp']);
+  const map = { zombie: ['zombie','z'], barricade: ['barricade','rao','barrier'], noise: ['noise','on'] };
+  return buildCandidates('tokens', map[type] || [type], ['.png','.webp']);
 }
-
 function getUiCandidates(role) {
-  const map = {
-    survivor: ['survivor', 'dan'],
-    betrayer: ['betrayer', 'soi', 'traitor']
-  };
-  return buildCandidates('ui', map[role] || [role], ['.png', '.webp']);
+  const map = { survivor: ['survivor','dan'], betrayer: ['betrayer','soi','traitor'] };
+  return buildCandidates('ui', map[role] || [role], ['.png','.webp']);
 }
-
 function getCardCandidates(fileKey) {
-  return buildCandidates('cards', [fileKey], ['.png', '.webp', '.jpg']);
+  return buildCandidates('cards', [fileKey], ['.png','.webp','.jpg']);
 }
 
 /* =========================================================================
- * GAME DATA: LOCATIONS, CARDS (30/LOC), 100 SURVIVORS (NO #01), 10 SKILLS
+ * 2. GAME DATA (30 CARDS/LOC, 100 SURVIVORS NO #01, 10 SKILLS)
  * ========================================================================= */
 const CRISIS_TYPES = ['Lương thực', 'Nhiên liệu', 'Thuốc', 'Công cụ', 'Vũ khí'];
 
 const LOCATIONS = [
-  { id: 'colony',      name: 'Khu trú ẩn (Colony)', lootIcons: [] },
-  { id: 'supermarket', name: 'Siêu Thị',            lootIcons: ['🥫','⛽','💊','🔧'], pool: ['Lương thực','Nhiên liệu','Thuốc','Công cụ'] },
-  { id: 'hospital',    name: 'Bệnh Viện',           lootIcons: ['💊','🥫','🔧','🔫'], pool: ['Thuốc','Lương thực','Công cụ','Vũ khí'] },
-  { id: 'school',      name: 'Trường Học',          lootIcons: ['🔧','🥫','💊','👥'], pool: ['Công cụ','Lương thực','Thuốc','Cư dân'] },
-  { id: 'police',      name: 'Đồn Cảnh Sát',        lootIcons: ['🔫','⛽','🔧','💊'], pool: ['Vũ khí','Nhiên liệu','Công cụ','Thuốc'] },
-  { id: 'gas',         name: 'Trạm Xăng',           lootIcons: ['⛽','🔧','🥫','🔫'], pool: ['Nhiên liệu','Công cụ','Lương thực','Vũ khí'] },
-  { id: 'library',     name: 'Thư Viện',            lootIcons: ['🔧','💊','👥','🥫'], pool: ['Công cụ','Thuốc','Cư dân','Lương thực'] }
+  { id: 'colony',      name: 'Khu trú ẩn (Colony)', icon: '🏠', lootIcons: [] },
+  { id: 'supermarket', name: 'Siêu Thị',            icon: '🛒', lootIcons: ['🥫','⛽','💊','🔧'], pool: ['Lương thực','Nhiên liệu','Thuốc','Công cụ'] },
+  { id: 'hospital',    name: 'Bệnh Viện',           icon: '🏥', lootIcons: ['💊','🥫','🔧','🔫'], pool: ['Thuốc','Lương thực','Công cụ','Vũ khí'] },
+  { id: 'school',      name: 'Trường Học',          icon: '🏫', lootIcons: ['🔧','🥫','💊','👥'], pool: ['Công cụ','Lương thực','Thuốc','Cư dân'] },
+  { id: 'police',      name: 'Đồn Cảnh Sát',        icon: '🚓', lootIcons: ['🔫','⛽','🔧','💊'], pool: ['Vũ khí','Nhiên liệu','Công cụ','Thuốc'] },
+  { id: 'gas',         name: 'Trạm Xăng',           icon: '⛽', lootIcons: ['⛽','🔧','🥫','🔫'], pool: ['Nhiên liệu','Công cụ','Lương thực','Vũ khí'] },
+  { id: 'library',     name: 'Thư Viện',            icon: '📚', lootIcons: ['🔧','💊','👥','🥫'], pool: ['Công cụ','Thuốc','Cư dân','Lương thực'] }
 ];
 
 const BASIC_CARDS = [
@@ -712,29 +767,23 @@ const ALL_CARDS_BY_GROUP = {
     { id: 'food2', name: 'Đồ hộp (+2)',     type: 'Lương thực', imgKey: 'food2', effect: 'food', val: 2 },
     { id: 'food3', name: 'Kho đồ ăn (+3)',  type: 'Lương thực', imgKey: 'food3', effect: 'food', val: 3 }
   ],
-  'Thuốc': [
-    { id: 'med', name: 'Thuốc sơ cứu', type: 'Thuốc', imgKey: 'med', effect: 'med', val: 1 }
-  ],
-  'Nhiên liệu': [
-    { id: 'fuel', name: 'Nhiên liệu', type: 'Nhiên liệu', imgKey: 'fuel', effect: 'fuel', val: 1 }
-  ],
-  'Công cụ': [
-    { id: 'tool', name: 'Bộ công cụ', type: 'Công cụ', imgKey: 'tool', effect: 'tool', val: 1 }
-  ],
+  'Thuốc':      [{ id: 'med',  name: 'Thuốc sơ cứu', type: 'Thuốc',      imgKey: 'med',  effect: 'med',  val: 1 }],
+  'Nhiên liệu': [{ id: 'fuel', name: 'Nhiên liệu',   type: 'Nhiên liệu', imgKey: 'fuel', effect: 'fuel', val: 1 }],
+  'Công cụ':    [{ id: 'tool', name: 'Bộ công cụ',   type: 'Công cụ',    imgKey: 'tool', effect: 'tool', val: 1 }],
   'Cư dân': [
     { id: 'out1', name: 'Cư dân (+1 NV)', type: 'Công cụ', imgKey: 'outsider', effect: 'outsider', val: 1 },
     { id: 'out2', name: 'Cư dân (+2 NV)', type: 'Công cụ', imgKey: 'outsider', effect: 'outsider', val: 2 },
     { id: 'out3', name: 'Cư dân (+3 NV)', type: 'Công cụ', imgKey: 'outsider', effect: 'outsider', val: 3 }
   ],
   'Vũ khí': [
-    { id: 'bat',   name: 'Gậy bóng chày', type: 'Vũ khí', imgKey: 'baseballbat', effect: 'weapon', atkBonus: 1 },
-    { id: 'knife', name: 'Dao sinh tồn',  type: 'Vũ khí', imgKey: 'knife',       effect: 'weapon', atkBonus: 1 },
-    { id: 'gun',   name: 'Súng lục',      type: 'Vũ khí', imgKey: 'gun',         effect: 'weapon', atkBonus: 2 },
-    { id: 'shot',  name: 'Shotgun',       type: 'Vũ khí', imgKey: 'shotgun',     effect: 'weapon', atkBonus: 2 },
-    { id: 'kat',   name: 'Katana',        type: 'Vũ khí', imgKey: 'katana',      effect: 'weapon', atkBonus: 2 },
-    { id: 'mp4',   name: 'MP4',           type: 'Vũ khí', imgKey: 'mp4',         effect: 'weapon', atkBonus: 3 },
-    { id: 'mg',    name: 'Súng máy',      type: 'Vũ khí', imgKey: 'machinegun',  effect: 'weapon', atkBonus: 3 },
-    { id: 'saw',   name: 'Cưa máy',       type: 'Vũ khí', imgKey: 'chainsaw',    effect: 'weapon', atkBonus: 3 }
+    { id: 'bat',   name: 'Gậy bóng chày', type: 'Vũ khí', imgKey: 'baseballbat', effect: 'weapon', atkBonus: 1, safeAtk: false },
+    { id: 'knife', name: 'Dao sinh tồn',  type: 'Vũ khí', imgKey: 'knife',       effect: 'weapon', atkBonus: 1, safeAtk: false },
+    { id: 'gun',   name: 'Súng lục',      type: 'Vũ khí', imgKey: 'gun',         effect: 'weapon', atkBonus: 2, safeAtk: true },
+    { id: 'shot',  name: 'Shotgun',       type: 'Vũ khí', imgKey: 'shotgun',     effect: 'weapon', atkBonus: 2, safeAtk: true },
+    { id: 'kat',   name: 'Katana',        type: 'Vũ khí', imgKey: 'katana',      effect: 'weapon', atkBonus: 2, safeAtk: false },
+    { id: 'mp4',   name: 'MP4',           type: 'Vũ khí', imgKey: 'mp4',         effect: 'weapon', atkBonus: 3, safeAtk: true },
+    { id: 'mg',    name: 'Súng máy',      type: 'Vũ khí', imgKey: 'machinegun',  effect: 'weapon', atkBonus: 3, safeAtk: true },
+    { id: 'saw',   name: 'Cưa máy',       type: 'Vũ khí', imgKey: 'chainsaw',    effect: 'weapon', atkBonus: 3, safeAtk: false }
   ]
 };
 
@@ -745,13 +794,12 @@ const SKILLS = [
   { id: 'builder', name: 'Thợ xây',     desc: 'Dựng Rào miễn phí không tốn xúc xắc (1 lần/lượt).' },
   { id: 'cleaner', name: 'Vệ sinh',     desc: 'Dọn rác giảm 4 rác thay vì 3.' },
   { id: 'leader',  name: 'Thủ lĩnh',    desc: 'Hoàn thành Khủng hoảng +1 Morale thêm.' },
-  { id: 'stealth', name: 'Ẩn nấp',      desc: 'Bỏ qua xúc xắc rủi ro khi di chuyển.' },
+  { id: 'stealth', name: 'Ẩn nấp',      desc: 'Miễn Xúc xắc Mạo hiểm khi di chuyển.' },
   { id: 'hoarder', name: 'Tích trữ',    desc: 'Dùng Lương thực nhận thêm +1 Ăn.' },
-  { id: 'guard',   name: 'Cận vệ',      desc: 'Giảm 1 sát thương từ rủi ro di chuyển.' },
+  { id: 'guard',   name: 'Cận vệ',      desc: 'Giảm sát thương thường từ Mạo hiểm.' },
   { id: 'tactic',  name: 'Chiến thuật', desc: '+1 sức mạnh thêm khi cầm Vũ khí.' }
 ];
 
-// 100 Unique Names (Vietnamese + International, NO #01)
 const NAMES_100 = [
   'Nguyễn Minh','Trần An','Lê Bình','Phạm Cường','Hoàng Dũng','Vũ Giang','Đặng Hải','Bùi Hùng','Đỗ Khoa','Hồ Lan',
   'Ngô Linh','Dương Mai','Lý Nam','Phan Nga','Trịnh Phúc','Đinh Quân','Lâm Sơn','Mai Trang','Cao Tuấn','Tạ Vy',
@@ -766,34 +814,29 @@ const NAMES_100 = [
 ];
 
 const SURVIVOR_ROSTER = NAMES_100.map((name, i) => {
-  const id = i + 1;
   const sk = SKILLS[i % SKILLS.length];
   return {
-    id,
-    name,
-    atk: 2 + (i % 3),
-    srch: 2 + ((i + 1) % 3),
-    skillId: sk.id,
-    skillName: sk.name,
-    skillDesc: sk.desc,
+    id: i + 1, name,
+    atk: 2 + (i % 3), srch: 2 + ((i + 1) % 3),
+    skillId: sk.id, skillName: sk.name, skillDesc: sk.desc,
     color: `hsl(${(i * 37) % 360}, 56%, 36%)`
   };
 });
 
 const TUTORIAL_STEPS = [
-  { target: '#statsBar',      title: '1/9: Thanh chỉ số & Đồng hồ', desc: 'Theo dõi Vòng, Dân, Morale, Ăn, Rác (0/10) và đồng hồ đếm ngược 02:00.' },
-  { target: '#mainObjCard',   title: '2/9: Mục tiêu chính', desc: 'Cả đội tiêu diệt đủ Zombie trước khi hết vòng để giành chiến thắng.' },
-  { target: '#crisisCard',    title: '3/9: Khủng hoảng', desc: 'Góp bất kỳ lá nào trên tay: đúng loại +1 tiến độ, sai loại -1 (phá hoại).' },
-  { target: '#colonyPanel',   title: '4/9: Khu trú ẩn (Colony)', desc: 'Các cổng 5 ô hiển thị token Zombie / Rào / Trống. Giữ sạch cổng!' },
-  { target: '#outerPanel',    title: '5/9: 6 Khu ngoài (30 lá/khu)', desc: 'Thiết kế giống Colony: 4 loại vật phẩm chia đều, có token & nhân vật. Bấm khu để chọn đích đi.' },
-  { target: '#othersBar',     title: '6/9: Người chơi khác', desc: 'Hiển thị tóm tắt. Bấm vào tên bất kỳ ai để xem chi tiết công khai (ẩn bài & vai trò).' },
-  { target: '#diceRow',       title: '7/9: Chọn Xúc xắc hình ảnh', desc: 'Ban đầu chưa chọn viên nào. Bấm chọn 1 viên xúc xắc thì các nút hành động đủ điều kiện mới phát sáng.' },
-  { target: '#mySurvsList',   title: '8/9: Toàn bộ Nhân vật của bạn', desc: 'Hiển thị đủ nhân vật, chỉ số, kỹ năng & vũ khí. Nhãn vết thương chỉ hiện khi bị thương.' },
-  { target: '#handSection',   title: '9/9: Bài trên tay', desc: 'Bấm ảnh bài để phóng to. Dùng vật phẩm, trang bị vũ khí cho bất kỳ ai hoặc góp Khủng hoảng.' }
+  { target: '#statsBar',     title: '1/9: Chỉ số & Đồng hồ', desc: 'Theo dõi Vòng, Dân, Morale, Ăn, Rác 0/10 và Đồng hồ 02:00 (nhấp nháy đỏ khi dưới 20s).' },
+  { target: '#mainObjCard',  title: '2/9: Mục tiêu chính', desc: 'Tiêu diệt đủ Zombie trước khi hết vòng để cả đội chiến thắng.' },
+  { target: '#crisisCard',   title: '3/9: Khủng hoảng', desc: 'Góp úp bao nhiêu lá cũng được (bất kỳ loại nào). Cuối vòng mới lật tổng kết!' },
+  { target: '#colonyPanel',  title: '4/9: Khu trú ẩn (Colony)', desc: 'NV ở Colony có thể Đánh Zombie ở cổng, Xây Rào, Dọn rác hoặc Đi ra ngoài.' },
+  { target: '#outerPanel',   title: '5/9: 6 Khu ngoài (30 lá/khu)', desc: 'Mỗi khu có ảnh lớn sáng rõ, 4 vật phẩm chia đều và hàng token Zombie/Rào/Ồn tách biệt.' },
+  { target: '#othersBar',    title: '6/9: Thanh người chơi', desc: 'Hiển thị tên thật người chơi. Bấm vào để xem thông tin công khai (ẩn bài & vai trò).' },
+  { target: '#diceRow',      title: '7/9: Xúc xắc & 4 nút hành động', desc: 'Bấm chọn 1 viên xúc xắc lớn để làm sáng các nút đủ điều kiện. Bấm "Đi" rồi chọn khu phát sáng.' },
+  { target: '#heroSurvBox',  title: '8/9: Thẻ nhân vật chính', desc: 'Hiển thị to rõ tên, chỉ số và kỹ năng. Chỉ hiện badge vết thương khi bị thương.' },
+  { target: '#handSection',  title: '9/9: Bài trên tay', desc: 'Ảnh bài hiển thị trọn vẹn 3:4, bấm ảnh phóng to, dùng/trang bị cho mọi NV hoặc góp Khủng hoảng.' }
 ];
 
 /* =========================================================================
- * STATE
+ * 3. APP STATE
  * ========================================================================= */
 let appState = {
   screen: 'lobby',
@@ -801,24 +844,20 @@ let appState = {
   roomCode: 'OFFLINE',
   isHost: true,
   myId: 'p_' + Math.random().toString(36).slice(2, 8),
-  myName: localStorage.getItem('dow_name') || 'Người chơi',
+  myName: localStorage.getItem('dow_name') || 'Minh Quân',
   players: [],
   config: { rounds: 4, betrayers: 1, tutorial: false },
-  round: 1,
-  maxRounds: 4,
-  morale: 5,
-  food: 3,
-  waste: 0,
-  zombiesKilled: 0,
-  mainGoal: 6,
+  round: 1, maxRounds: 4,
+  morale: 5, food: 3, waste: 0,
+  zombiesKilled: 0, mainGoal: 6,
   wrongExiles: 0,
-  crisis: { type: 'Lương thực', need: 2, have: 0 },
+  crisis: { type: 'Lương thực', need: 2, cards: [] },
   gates: [],
   outer: {},
   turnIndex: 0,
-  selectedDieIdx: null, // MUST click a die first!
+  selectedDieIdx: null,
   selectedSurvIdx: 0,
-  selectedTargetLoc: 'supermarket',
+  moveMode: false,
   logs: ['Sẵn sàng sinh tồn!'],
   chats: [],
   timerSec: 120,
@@ -829,7 +868,7 @@ let timerHandle = null;
 let dbRef = null;
 
 /* =========================================================================
- * HELPERS
+ * 4. HELPERS
  * ========================================================================= */
 function toast(msg, type = '') {
   const wrap = document.getElementById('toastWrap');
@@ -838,7 +877,7 @@ function toast(msg, type = '') {
   el.className = 'toast ' + type;
   el.textContent = msg;
   wrap.appendChild(el);
-  setTimeout(() => el.remove(), 2400);
+  setTimeout(() => el.remove(), 2600);
 }
 
 function addLog(msg) {
@@ -854,8 +893,7 @@ function initials(name) {
 }
 
 function avatarHtml(surv, cls = '') {
-  const init = initials(surv.name);
-  return `<div class="avatar ${cls}" style="background:${surv.color || '#1e3a5f'}">${smartImgHtml(getCharCandidates(surv.id), surv.name, '', init)}</div>`;
+  return `<div class="avatar ${cls}" style="background:${surv.color || '#1e3a5f'}">${smartImgHtml(getCharCandidates(surv.id), surv.name, '', initials(surv.name))}</div>`;
 }
 
 function tokenHtml(type) {
@@ -872,15 +910,12 @@ function makeCardInstance(tpl) {
   return { ...tpl, uid: 'c_' + Math.random().toString(36).slice(2, 9) };
 }
 
-// Build exactly 30 cards per outer location split evenly across its 4 item groups (8+8+7+7 = 30)
 function buildLocationDeck(locObj) {
   const counts = [8, 8, 7, 7];
   const deck = [];
   locObj.pool.forEach((groupName, gi) => {
     const groupCards = ALL_CARDS_BY_GROUP[groupName] || BASIC_CARDS;
-    for (let i = 0; i < counts[gi]; i++) {
-      deck.push(makeCardInstance(groupCards[i % groupCards.length]));
-    }
+    for (let i = 0; i < counts[gi]; i++) deck.push(makeCardInstance(groupCards[i % groupCards.length]));
   });
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -889,21 +924,16 @@ function buildLocationDeck(locObj) {
   return deck;
 }
 
-// Starting hand: ONLY from 4 basic cards (Food+1, Tool, Med, Fuel). 1-5 players: 5 cards; 6-10 players: 8 cards.
 function dealStartingHand(playerCount) {
   const count = playerCount >= 6 ? 8 : 5;
-  const hand = [];
-  for (let i = 0; i < count; i++) {
-    hand.push(makeCardInstance(BASIC_CARDS[i % BASIC_CARDS.length]));
-  }
-  return hand;
+  return Array.from({ length: count }, (_, i) => makeCardInstance(BASIC_CARDS[i % BASIC_CARDS.length]));
 }
 
 function rollDice(count = 3) {
   return Array.from({ length: count }, () => ({ val: 1 + Math.floor(Math.random() * 6), used: false }));
 }
 
-function pickRandomSurvivors(count, usedSet) {
+function pickRandomSurvivors(count, usedSet, startLoc = 'colony') {
   const arr = [];
   let guard = 0;
   while (arr.length < count && guard < 400) {
@@ -911,14 +941,14 @@ function pickRandomSurvivors(count, usedSet) {
     const s = SURVIVOR_ROSTER[Math.floor(Math.random() * SURVIVOR_ROSTER.length)];
     if (!usedSet.has(s.id)) {
       usedSet.add(s.id);
-      arr.push({ ...s, loc: 'colony', wounds: 0, alive: true, movedThisTurn: false, freeBuildUsed: false, weapon: null });
+      arr.push({ ...s, loc: startLoc, wounds: 0, frostbite: 0, alive: true, movedThisTurn: false, freeBuildUsed: false, weapon: null });
     }
   }
   return arr;
 }
 
 /* =========================================================================
- * LOBBY & ONLINE FIREBASE (LAZY IMPORT)
+ * 5. LOBBY & FIREBASE (LAZY DYNAMIC IMPORT)
  * ========================================================================= */
 window.saveProfile = function () {
   const v = document.getElementById('playerNameInput').value.trim();
@@ -929,6 +959,8 @@ window.saveProfile = function () {
 };
 
 window.startOfflineMode = function (isTutorial) {
+  const typed = document.getElementById('playerNameInput').value.trim();
+  if (typed) { appState.myName = typed; localStorage.setItem('dow_name', typed); }
   appState.mode = 'offline';
   appState.roomCode = isTutorial ? 'TUTORIAL' : 'OFFLINE';
   appState.isHost = true;
@@ -950,16 +982,14 @@ window.addBotToRoom = function () {
     color: `hsl(${(appState.players.length * 67) % 360}, 70%, 60%)`,
     dice: [], hand: [], survivors: []
   });
-  renderLobbyWait();
-  syncOnlineState();
+  renderLobbyWait(); syncOnlineState();
 };
 
 window.syncRoomConfig = function () {
   const r = document.getElementById('cfgRounds').value;
-  const b = parseInt(document.getElementById('cfgBetrayers').value, 10) || 0;
   appState.config.tutorial = (r === 'tutorial');
   appState.config.rounds = r === 'tutorial' ? 3 : parseInt(r, 10);
-  appState.config.betrayers = b;
+  appState.config.betrayers = parseInt(document.getElementById('cfgBetrayers').value, 10) || 0;
   syncOnlineState();
 };
 
@@ -974,9 +1004,9 @@ function renderLobbyWait() {
   document.getElementById('waitRoomCode').textContent = appState.roomCode;
   document.getElementById('waitModeTag').textContent = appState.mode === 'online' ? 'Online' : 'Offline';
   document.getElementById('waitPlayersGrid').innerHTML = appState.players.map((p, i) => `
-    <div class="player-chip">
+    <div class="chip-row">
       <div class="avatar" style="background:${p.color || '#3b82f6'}">${initials(p.name)}</div>
-      <div class="truncate" style="flex:1; font-weight:700; font-size:12px;">${p.name}</div>
+      <div class="truncate" style="flex:1; font-weight:700;">${p.name}</div>
       ${p.isBot ? '<span class="tag">BOT</span>' : '<span class="tag atk">P' + (i + 1) + '</span>'}
     </div>`).join('');
 }
@@ -998,6 +1028,8 @@ async function loadFirebaseIfNeeded() {
 }
 
 window.createOnlineRoom = async function () {
+  const typed = document.getElementById('playerNameInput').value.trim();
+  if (typed) { appState.myName = typed; localStorage.setItem('dow_name', typed); }
   appState.roomCode = 'DW' + Math.floor(1000 + Math.random() * 9000);
   appState.mode = 'online';
   appState.isHost = true;
@@ -1027,20 +1059,16 @@ window.joinOnlineRoom = async function () {
     }
     renderLobbyWait();
     toast('Đã vào phòng ' + code, 'ok');
-  } catch (e) {
-    toast('Lỗi vào phòng: ' + e.message, 'err');
-  }
+  } catch (e) { toast('Lỗi vào phòng: ' + e.message, 'err'); }
 };
 
 async function syncOnlineState() {
   if (appState.mode !== 'online' || !dbRef) return;
-  try {
-    await dbRef.setDoc(dbRef.doc(dbRef.db, 'rooms', appState.roomCode), { state: appState, updatedAt: Date.now() });
-  } catch (_) {}
+  try { await dbRef.setDoc(dbRef.doc(dbRef.db, 'rooms', appState.roomCode), { state: appState, updatedAt: Date.now() }); } catch (_) {}
 }
 
 /* =========================================================================
- * START GAME & TIMER (PROPER clearInterval)
+ * 6. START GAME & TIMER
  * ========================================================================= */
 window.hostStartGame = function () {
   if (appState.players.length < 2) return toast('Cần ít nhất 2 người (hoặc thêm Bot)!', 'err');
@@ -1052,7 +1080,7 @@ window.hostStartGame = function () {
   appState.wrongExiles = 0;
   appState.zombiesKilled = 0;
   appState.mainGoal = appState.players.length * 2 + 2;
-  appState.crisis = { type: CRISIS_TYPES[0], need: Math.max(2, Math.floor(appState.players.length * 0.7)), have: 0 };
+  appState.crisis = { type: CRISIS_TYPES[0], need: Math.max(2, Math.floor(appState.players.length * 0.7)), cards: [] };
 
   const gateCount = Math.min(6, Math.max(2, Math.ceil(appState.players.length * 0.8)));
   appState.gates = Array.from({ length: gateCount }, (_, i) => [
@@ -1060,48 +1088,34 @@ window.hostStartGame = function () {
     'empty', 'empty', 'empty', 'empty'
   ]);
 
-  // 6 outer locations, 30 cards each, 4 token slots + noise
   appState.outer = {};
   LOCATIONS.filter(l => l.id !== 'colony').forEach(l => {
-    appState.outer[l.id] = {
-      slots: ['zombie', 'empty', 'empty', 'empty'],
-      noise: 0,
-      deck: buildLocationDeck(l)
-    };
+    appState.outer[l.id] = { slots: ['zombie', 'empty', 'empty', 'empty'], noise: 0, deck: buildLocationDeck(l) };
   });
 
   const usedSet = new Set();
   appState.players.forEach(p => {
     p.exiled = false;
     p.role = 'survivor';
-    p.survivors = pickRandomSurvivors(2, usedSet);
+    p.survivors = pickRandomSurvivors(2, usedSet, 'colony');
     p.dice = rollDice(3);
     p.hand = dealStartingHand(appState.players.length);
   });
 
-  let toAssign = Math.min(appState.config.betrayers || 0, Math.max(0, appState.players.length - 1));
+  const toAssign = Math.min(appState.config.betrayers || 0, Math.max(0, appState.players.length - 1));
   const idxs = appState.players.map((_, i) => i).sort(() => Math.random() - 0.5);
   for (let i = 0; i < toAssign; i++) appState.players[idxs[i]].role = 'betrayer';
 
   appState.turnIndex = 0;
-  appState.selectedDieIdx = null; // Must click a die first
+  appState.selectedDieIdx = null;
   appState.selectedSurvIdx = 0;
-  appState.selectedTargetLoc = 'supermarket';
+  appState.moveMode = false;
   appState.screen = 'game';
   appState.timerSec = 120;
-  addLog(`Ván bắt đầu! ${appState.players.length >= 6 ? 8 : 5} lá cơ bản/người • 30 lá/khu.`);
+  addLog(`Bắt đầu! ${appState.players.length >= 6 ? 8 : 5} lá/người • 30 lá/khu.`);
 
   document.getElementById('lobbyScreen').classList.add('hidden');
   document.getElementById('gameScreen').classList.remove('hidden');
-
-  // Set Colony background image via smart loader
-  const colImg = document.getElementById('colonyBgImg');
-  const colCands = getLocCandidates('colony');
-  colImg.dataset.cands = colCands.join('|');
-  colImg.dataset.idx = '0';
-  colImg.style.display = 'block';
-  colImg.onerror = function () { handleImgFallback(this); };
-  colImg.src = colCands[0];
 
   startTimer();
   renderAll();
@@ -1109,10 +1123,7 @@ window.hostStartGame = function () {
   if (appState.config.tutorial) setTimeout(() => startTutorial(0), 220);
 };
 
-function stopTimer() {
-  if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
-}
-
+function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
 function startTimer() {
   stopTimer();
   updateTimerUI();
@@ -1130,45 +1141,53 @@ function startTimer() {
     }
   }, 1000);
 }
-
 function updateTimerUI() {
   const el = document.getElementById('stTimer');
   if (!el) return;
   const m = String(Math.floor(appState.timerSec / 60)).padStart(2, '0');
   const s = String(appState.timerSec % 60).padStart(2, '0');
   el.textContent = `⏱ ${m}:${s}`;
-  el.className = 'stat-pill ' + (appState.timerSec <= 20 ? 'blink' : 'warn');
+  el.className = 'pill ' + (appState.timerSec <= 20 ? 'blink' : 'warn');
 }
 
 /* =========================================================================
- * RENDER ALL
+ * 7. RENDER ALL
  * ========================================================================= */
 function renderAll() {
   const me = getMe();
   if (!me) return;
   const activeP = appState.players[appState.turnIndex] || me;
-  const isMyTurn = (activeP.id === me.id && !me.exiled);
+  const isMyTurn = (activeP.id === me.id);
+  const aliveSurvs = me.survivors.filter(s => s.alive);
+  if (appState.selectedSurvIdx >= aliveSurvs.length) appState.selectedSurvIdx = 0;
+  const activeSurv = aliveSurvs[appState.selectedSurvIdx] || null;
 
-  // Top stats
-  const totalPop = appState.players.filter(p => !p.exiled).reduce((sum, p) => sum + p.survivors.filter(s => s.alive).length, 0);
+  document.getElementById('moveBanner').classList.toggle('hidden', !appState.moveMode);
+
+  // Top Bar
+  const totalPop = appState.players.reduce((sum, p) => sum + p.survivors.filter(s => s.alive).length, 0);
   document.getElementById('stRound').textContent = `Vòng ${appState.round}/${appState.maxRounds}`;
   document.getElementById('stPop').textContent = `Dân: ${totalPop}`;
   const moraleEl = document.getElementById('stMorale');
   moraleEl.textContent = `Morale: ${appState.morale}`;
-  moraleEl.className = 'stat-pill ' + (appState.morale <= 2 ? 'danger' : 'ok');
+  moraleEl.className = 'pill ' + (appState.morale <= 2 ? 'danger' : 'ok');
   document.getElementById('stFood').textContent = `Ăn: ${appState.food}`;
   const wasteEl = document.getElementById('stWaste');
   wasteEl.textContent = `Rác: ${appState.waste}/10`;
-  wasteEl.className = 'stat-pill ' + (appState.waste >= 7 ? 'danger' : '');
+  wasteEl.className = 'pill ' + (appState.waste >= 7 ? 'danger' : '');
 
-  // Objectives
+  // Objectives & Crisis
   document.getElementById('mainObjCount').textContent = `${appState.zombiesKilled}/${appState.mainGoal}`;
   document.getElementById('mainObjBar').style.width = `${Math.min(100, (appState.zombiesKilled / appState.mainGoal) * 100)}%`;
-  document.getElementById('crisisCount').textContent = `${appState.crisis.have}/${appState.crisis.need}`;
-  document.getElementById('crisisDesc').innerHTML = `Cần: <strong>${appState.crisis.type}</strong>`;
-  document.getElementById('crisisBar').style.width = `${Math.min(100, (appState.crisis.have / appState.crisis.need) * 100)}%`;
+  const cCount = appState.crisis.cards.length;
+  document.getElementById('crisisCount').textContent = `${cCount} / ${appState.crisis.need}`;
+  document.getElementById('crisisDesc').innerHTML = `Cần: <strong>${appState.crisis.type}</strong> • Thưởng: +1 Morale &amp; +1 Ăn`;
+  document.getElementById('crisisBar').style.width = `${Math.min(100, (cCount / appState.crisis.need) * 100)}%`;
+  document.getElementById('btnCrisisModal').disabled = !isMyTurn || me.exiled;
 
   // Colony
+  const colonyValidDest = appState.moveMode && activeSurv && activeSurv.loc !== 'colony' && !me.exiled;
+  document.getElementById('colonyPanel').classList.toggle('move-target', !!colonyValidDest);
   document.getElementById('colonyWasteTag').textContent = `Rác: ${appState.waste}/10`;
   document.getElementById('colonyGates').innerHTML = appState.gates.map((g, gi) => {
     const filled = g.filter(t => t !== 'empty').length;
@@ -1179,12 +1198,10 @@ function renderAll() {
   }).join('');
 
   const colOcc = [];
-  appState.players.filter(p => !p.exiled).forEach(p => {
-    p.survivors.filter(s => s.alive && s.loc === 'colony').forEach(s => colOcc.push({ p, s }));
-  });
+  appState.players.forEach(p => p.survivors.filter(s => s.alive && s.loc === 'colony').forEach(s => colOcc.push({ p, s })));
   document.getElementById('colonyOccupants').innerHTML = colOcc.length
-    ? colOcc.map(({ p, s }) => `<div class="occ-pill" onclick="openPlayerPublicInfo('${p.id}')">${avatarHtml(s)}<span>${s.name}</span></div>`).join('')
-    : '<span style="font-size:11px; color:var(--text-dim);">Chưa có nhân vật ở Colony.</span>';
+    ? colOcc.map(({ p, s }) => `<div class="occ-pill" onclick="event.stopPropagation();openPlayerPublicInfo('${p.id}')">${avatarHtml(s)}<span>${s.name}</span></div>`).join('')
+    : '<span style="font-size:11px; color:var(--dim);">Chưa có nhân vật ở Colony.</span>';
 
   document.getElementById('tokenLegend').innerHTML = `
     <span class="legend-item">${tokenHtml('zombie')} Zombie</span>
@@ -1192,144 +1209,216 @@ function renderAll() {
     <span class="legend-item">${tokenHtml('empty')} Trống</span>
     <span class="legend-item">${tokenHtml('noise')} Ồn</span>`;
 
-  // 6 Outer Locations (SAME STYLE AS COLONY)
+  // 6 Outer Locations (BRIGHT THUMBNAIL + COMPACT BODY, NO EMPTY SPACE)
   document.getElementById('outerGrid').innerHTML = LOCATIONS.filter(l => l.id !== 'colony').map(l => {
     const st = appState.outer[l.id];
     const occ = [];
-    appState.players.filter(p => !p.exiled).forEach(p => {
-      p.survivors.filter(s => s.alive && s.loc === l.id).forEach(s => occ.push({ p, s }));
-    });
-    const sel = appState.selectedTargetLoc === l.id ? 'selected' : '';
+    appState.players.forEach(p => p.survivors.filter(s => s.alive && s.loc === l.id).forEach(s => occ.push({ p, s })));
+    const isDest = appState.moveMode && activeSurv && activeSurv.loc !== l.id;
     const noiseTokens = Array.from({ length: Math.min(3, st.noise) }, () => tokenHtml('noise')).join('');
-    return `<div class="loc-card ${sel}" onclick="selectTargetLoc('${l.id}')">
-      ${smartImgHtml(getLocCandidates(l.id), l.name, 'loc-bg-img', '')}
-      <div class="loc-content">
-        <div class="loc-top">
+    return `<div class="loc-card ${isDest ? 'move-target' : ''}" onclick="handleLocationClick('${l.id}')">
+      <div class="loc-img-wrap">
+        ${smartImgHtml(getLocCandidates(l.id), l.name, '', `<span style="font-size:32px;">${l.icon}</span>`)}
+        <span class="loc-deck-pill">${st.deck.length}/30</span>
+      </div>
+      <div class="loc-body">
+        <div class="loc-title-row">
           <span class="loc-name truncate">${l.name}</span>
-          <span class="loc-deck-badge">${st.deck.length}/30</span>
+          <span class="loc-loot" title="4 loại vật phẩm chia đều">${l.lootIcons.join('')}</span>
         </div>
-        <div class="loc-loot-icons" title="4 loại vật phẩm chia đều">${l.lootIcons.join(' ')}</div>
         <div class="tok-row">${st.slots.map(t => tokenHtml(t)).join('')}${noiseTokens}</div>
-        <div class="occ-row">
-          ${occ.map(({ p, s }) => `<div class="occ-pill" onclick="event.stopPropagation();openPlayerPublicInfo('${p.id}')">${avatarHtml(s)}<span class="truncate" style="max-width:72px;">${s.name}</span></div>`).join('')}
-        </div>
+        ${occ.length ? `<div class="occ-row">${occ.map(({ p, s }) => `<div class="occ-pill" onclick="event.stopPropagation();openPlayerPublicInfo('${p.id}')">${avatarHtml(s)}<span class="truncate" style="max-width:74px;">${s.name}</span></div>`).join('')}</div>` : ''}
       </div>
     </div>`;
   }).join('');
 
-  // Other players bar
-  document.getElementById('othersBar').innerHTML = `<span style="font-size:10.5px; color:var(--text-muted); font-weight:800; white-space:nowrap;">NGƯỜI CHƠI:</span>` +
+  // Players Bar
+  document.getElementById('othersBar').innerHTML = `<span style="font-size:10.5px; color:var(--muted); font-weight:800; white-space:nowrap;">NGƯỜI CHƠI:</span>` +
     appState.players.map((p, idx) => {
       const aliveCnt = p.survivors.filter(s => s.alive).length;
       const isTurn = idx === appState.turnIndex;
-      return `<div class="other-chip ${isTurn ? 'active-turn' : ''} ${p.exiled ? 'exiled' : ''}" onclick="openPlayerPublicInfo('${p.id}')">
+      return `<button type="button" class="p-chip ${isTurn ? 'active-turn' : ''} ${p.exiled ? 'exiled' : ''}" onclick="event.preventDefault();openPlayerPublicInfo('${p.id}')">
         <span class="p-dot" style="background:${p.color || '#38bdf8'}"></span>
-        <strong>${p.name}${p.id === me.id ? ' (Bạn)' : ''}</strong>
-        <span style="color:var(--cyan);">👤${aliveCnt}</span>
-        <span style="color:var(--gold);">🎴${p.hand.length}</span>
+        <strong>${p.name}</strong>
+        <span style="color:var(--ice);">👤${aliveCnt}</span>
+        <span style="color:var(--amber);">🎴${p.hand.length}</span>
+        ${p.exiled ? '<span style="color:#fca5a5;">🚫</span>' : ''}
         ${isTurn ? '<span>▶</span>' : ''}
-      </div>`;
+      </button>`;
     }).join('');
 
-  // Personal header
+  // Role Badge & Turn
   const rb = document.getElementById('myRoleBadge');
-  if (me.role === 'betrayer') {
+  if (me.exiled) {
+    rb.className = 'role-badge exiled';
+    rb.innerHTML = '🚫 BỊ TRỤC XUẤT';
+  } else if (me.role === 'betrayer') {
     rb.className = 'role-badge betrayer';
     rb.innerHTML = `${smartImgHtml(getUiCandidates('betrayer'), 'Betrayer', '', '🗡️')} KẺ PHẢN BỘI`;
   } else {
     rb.className = 'role-badge survivor';
     rb.innerHTML = `${smartImgHtml(getUiCandidates('survivor'), 'Survivor', '', '🛡️')} PHE DÂN`;
   }
-  document.getElementById('turnPlayerName').textContent = activeP.name + (isMyTurn ? ' (Bạn)' : '');
+  document.getElementById('turnPlayerName').textContent = activeP.name;
   document.getElementById('btnEndTurn').disabled = !isMyTurn;
 
-  // Dice (IMAGE FILES, MUST CLICK TO SELECT)
+  // Big Dice (ZERO WHITE BORDER)
   document.getElementById('diceRow').innerHTML = me.dice.map((d, i) => {
     const sel = (!d.used && appState.selectedDieIdx === i) ? 'selected' : '';
-    return `<button class="die-btn ${d.used ? 'used' : ''} ${sel}" ${d.used || !isMyTurn ? 'disabled' : ''} onclick="selectDie(${i})" title="Xúc xắc ${d.val}">
-      ${smartImgHtml(getDiceCandidates(d.val), 'D' + d.val, '', `<span class="die-fallback">${d.val}</span>`)}
+    return `<button type="button" class="die-btn ${d.used ? 'used' : ''} ${sel}" ${d.used || !isMyTurn ? 'disabled' : ''} onclick="event.preventDefault();selectDie(${i})" title="Xúc xắc ${d.val}">
+      ${smartImgHtml(getDiceCandidates(d.val), 'D' + d.val, '', diceSvgFallback(d.val))}
     </button>`;
   }).join('');
+  const dieObj = (appState.selectedDieIdx !== null && me.dice[appState.selectedDieIdx] && !me.dice[appState.selectedDieIdx].used) ? me.dice[appState.selectedDieIdx] : null;
+  document.getElementById('diceHint').textContent = dieObj ? `Đã chọn xúc xắc [${dieObj.val}] — bấm hành động sáng!` : 'Bấm chọn 1 xúc xắc để mở sáng hành động';
 
-  // Survivors (SHOW ALL ALIVE, NO #01, WOUND ONLY IF > 0)
-  const aliveSurvs = me.survivors.filter(s => s.alive);
-  if (appState.selectedSurvIdx >= aliveSurvs.length) appState.selectedSurvIdx = 0;
-  const activeSurv = aliveSurvs[appState.selectedSurvIdx] || null;
+  // Survivor Quick Switcher & Hero Card (BIG, CLEAR, NO #01)
+  document.getElementById('survSwitcher').innerHTML = aliveSurvs.map((s, idx) => `
+    <button type="button" class="surv-tab ${idx === appState.selectedSurvIdx ? 'selected' : ''}" onclick="event.preventDefault();selectMySurv(${idx})">
+      ${avatarHtml(s)}<span>${s.name}</span>
+    </button>`).join('');
 
-  document.getElementById('mySurvsList').innerHTML = aliveSurvs.length ? aliveSurvs.map((s, idx) => {
-    const locName = LOCATIONS.find(l => l.id === s.loc)?.name || s.loc;
-    return `<div class="surv-card ${idx === appState.selectedSurvIdx ? 'selected' : ''}" onclick="selectMySurv(${idx})">
-      ${avatarHtml(s, 'md')}
-      <div class="surv-body">
-        <div class="surv-top">
-          <span class="surv-name truncate">${s.name}</span>
-          <span class="surv-loc">📍 ${locName}${s.movedThisTurn ? ' • Đã đi' : ''}</span>
+  if (activeSurv) {
+    const locName = LOCATIONS.find(l => l.id === activeSurv.loc)?.name || activeSurv.loc;
+    document.getElementById('heroSurvBox').innerHTML = `
+      <div class="hero-surv-card">
+        ${avatarHtml(activeSurv, 'lg')}
+        <div class="hero-surv-body">
+          <div class="hero-surv-top">
+            <span class="hero-surv-name truncate">${activeSurv.name}</span>
+            <span class="hero-surv-loc">📍 ${locName}${activeSurv.movedThisTurn ? ' • Đã đi' : ''}</span>
+          </div>
+          <div class="tag-row">
+            <span class="tag atk">⚔ Đánh ${activeSurv.atk}+</span>
+            <span class="tag srch">🔍 Tìm ${activeSurv.srch}+</span>
+            <span class="tag skill">★ ${activeSurv.skillName}</span>
+            ${activeSurv.weapon ? `<span class="tag wpn">🔫 ${activeSurv.weapon.name} (+${activeSurv.weapon.atkBonus})</span>` : ''}
+            ${activeSurv.wounds > 0 ? `<span class="tag wound">🩸 ${activeSurv.wounds}/3${activeSurv.frostbite > 0 ? ' ❄️' : ''}</span>` : ''}
+          </div>
+          <div class="hero-skill-desc">${activeSurv.skillDesc}</div>
         </div>
-        <div class="surv-tags">
-          <span class="tag atk">⚔ Đánh ${s.atk}+</span>
-          <span class="tag srch">🔍 Tìm ${s.srch}+</span>
-          <span class="tag skill">★ ${s.skillName}</span>
-          ${s.weapon ? `<span class="tag wpn">🔫 ${s.weapon.name} (+${s.weapon.atkBonus})</span>` : ''}
-          ${s.wounds > 0 ? `<span class="tag wound">🩸 ${s.wounds}/3</span>` : ''}
-        </div>
-        <div class="surv-skill-desc truncate">${s.skillDesc}</div>
-      </div>
-    </div>`;
-  }).join('') : '<div style="color:var(--text-dim); font-size:12px;">Bạn không còn nhân vật sống sót.</div>';
+      </div>`;
+  } else {
+    document.getElementById('heroSurvBox').innerHTML = `<div class="hero-surv-card" style="color:var(--dim);">Bạn không còn nhân vật sống sót.</div>`;
+  }
 
-  // Action buttons: GLOW if usable, GRAY if disabled
-  const hasDie = appState.selectedDieIdx !== null && me.dice[appState.selectedDieIdx] && !me.dice[appState.selectedDieIdx].used;
+  // 4 Big Action Buttons
   const atColony = activeSurv && activeSurv.loc === 'colony';
   const canMove  = isMyTurn && activeSurv && !activeSurv.movedThisTurn;
+  const wBonus   = activeSurv && activeSurv.weapon ? (activeSurv.weapon.atkBonus + (activeSurv.skillId === 'tactic' ? 1 : 0)) : 0;
+  const sBonus   = activeSurv && activeSurv.skillId === 'hunter' ? 1 : 0;
   const hasZomHere = activeSurv && (atColony ? appState.gates.some(g => g.includes('zombie')) : appState.outer[activeSurv.loc].slots.includes('zombie'));
-  const canAtk   = isMyTurn && activeSurv && hasDie && hasZomHere;
+  const canAtk   = isMyTurn && activeSurv && dieObj && hasZomHere && (dieObj.val + wBonus + sBonus >= activeSurv.atk);
   const hasEmptySlot = activeSurv && (atColony ? appState.gates.some(g => g.includes('empty')) : appState.outer[activeSurv.loc].slots.includes('empty'));
-  const canBar   = isMyTurn && activeSurv && hasEmptySlot && (hasDie || (activeSurv.skillId === 'builder' && !activeSurv.freeBuildUsed));
-  const canClean = isMyTurn && activeSurv && atColony && hasDie && appState.waste > 0;
-  const canSrch  = isMyTurn && activeSurv && !atColony && hasDie && appState.outer[activeSurv.loc].deck.length > 0;
+  const canBar   = isMyTurn && activeSurv && hasEmptySlot && (dieObj || (activeSurv.skillId === 'builder' && !activeSurv.freeBuildUsed));
+  const canClean = isMyTurn && activeSurv && atColony && dieObj && appState.waste > 0;
+  const canSrch  = isMyTurn && activeSurv && !atColony && dieObj && (dieObj.val >= activeSurv.srch) && appState.outer[activeSurv.loc].deck.length > 0;
 
   document.getElementById('actionGrid').innerHTML = atColony ? `
-    <button class="act-btn act-move ${canMove?'ready':''}" ${canMove?'':'disabled'} onclick="actMove()"><span>🚶</span><span>Đi</span></button>
-    <button class="act-btn act-atk  ${canAtk?'ready':''}"  ${canAtk?'':'disabled'}  onclick="actAttack()"><span>⚔️</span><span>Đánh</span></button>
-    <button class="act-btn act-bar  ${canBar?'ready':''}"  ${canBar?'':'disabled'}  onclick="actBarricade()"><span>🪵</span><span>Rào</span></button>
-    <button class="act-btn act-clean ${canClean?'ready':''}" ${canClean?'':'disabled'} onclick="actCleanWaste()"><span>🧹</span><span>Dọn rác</span></button>`
+    <button type="button" class="act-btn act-move ${canMove?'ready':''} ${appState.moveMode?'active-mode':''}" ${canMove?'':'disabled'} onclick="event.preventDefault();toggleMoveMode()"><span class="act-ico">🚶</span><span>${appState.moveMode?'Hủy đi':'Đi'}</span></button>
+    <button type="button" class="act-btn act-atk  ${canAtk?'ready':''}"  ${canAtk?'':'disabled'}  onclick="event.preventDefault();actAttack()"><span class="act-ico">⚔️</span><span>Đánh</span></button>
+    <button type="button" class="act-btn act-bar  ${canBar?'ready':''}"  ${canBar?'':'disabled'}  onclick="event.preventDefault();actBarricade()"><span class="act-ico">🪵</span><span>Rào</span></button>
+    <button type="button" class="act-btn act-clean ${canClean?'ready':''}" ${canClean?'':'disabled'} onclick="event.preventDefault();actCleanWaste()"><span class="act-ico">🧹</span><span>Dọn rác</span></button>`
     : `
-    <button class="act-btn act-move ${canMove?'ready':''}" ${canMove?'':'disabled'} onclick="actMove()"><span>🚶</span><span>Đi</span></button>
-    <button class="act-btn act-atk  ${canAtk?'ready':''}"  ${canAtk?'':'disabled'}  onclick="actAttack()"><span>⚔️</span><span>Đánh</span></button>
-    <button class="act-btn act-bar  ${canBar?'ready':''}"  ${canBar?'':'disabled'}  onclick="actBarricade()"><span>🪵</span><span>Rào</span></button>
-    <button class="act-btn act-srch ${canSrch?'ready':''}" ${canSrch?'':'disabled'} onclick="actSearch()"><span>🔍</span><span>Tìm</span></button>`;
+    <button type="button" class="act-btn act-move ${canMove?'ready':''} ${appState.moveMode?'active-mode':''}" ${canMove?'':'disabled'} onclick="event.preventDefault();toggleMoveMode()"><span class="act-ico">🚶</span><span>${appState.moveMode?'Hủy đi':'Đi'}</span></button>
+    <button type="button" class="act-btn act-atk  ${canAtk?'ready':''}"  ${canAtk?'':'disabled'}  onclick="event.preventDefault();actAttack()"><span class="act-ico">⚔️</span><span>Đánh</span></button>
+    <button type="button" class="act-btn act-bar  ${canBar?'ready':''}"  ${canBar?'':'disabled'}  onclick="event.preventDefault();actBarricade()"><span class="act-ico">🪵</span><span>Rào</span></button>
+    <button type="button" class="act-btn act-srch ${canSrch?'ready':''}" ${canSrch?'':'disabled'} onclick="event.preventDefault();actSearch()"><span class="act-ico">🔍</span><span>Tìm</span></button>`;
 
-  // Hand cards (3:4 contain)
+  // Hand Cards (3:4 FULL CONTAIN)
   document.getElementById('handCount').textContent = me.hand.length;
   document.getElementById('handRow').innerHTML = me.hand.map(c => `
     <div class="item-card">
-      <div class="item-img-box" onclick="openCardZoom('${c.uid}')">${smartImgHtml(getCardCandidates(c.imgKey), c.name, '', '<span style="font-size:24px;">🎴</span>')}</div>
+      <div class="item-img-box" onclick="openCardZoom('${c.uid}')">${smartImgHtml(getCardCandidates(c.imgKey), c.name, '', '<span style="font-size:26px;">🎴</span>')}</div>
       <div class="item-name truncate">${c.name}</div>
-      <div class="item-type truncate">${c.type}</div>
       <div class="item-btns">
         ${c.effect === 'weapon'
-          ? `<button class="btn btn-purple btn-xs" ${!isMyTurn?'disabled':''} onclick="openEquipWeaponModal('${c.uid}')">Trang bị</button>`
-          : `<button class="btn btn-primary btn-xs" ${!isMyTurn?'disabled':''} onclick="useCard('${c.uid}')">Dùng</button>`}
-        <button class="btn btn-warning btn-xs" ${!isMyTurn?'disabled':''} onclick="contributeCard('${c.uid}')">Góp KH</button>
+          ? `<button type="button" class="btn btn-purple btn-xs" ${!isMyTurn?'disabled':''} onclick="event.preventDefault();event.stopPropagation();openEquipWeaponModal('${c.uid}')">Trang bị</button>`
+          : `<button type="button" class="btn btn-ice btn-xs" ${!isMyTurn?'disabled':''} onclick="event.preventDefault();event.stopPropagation();useCard('${c.uid}')">Dùng</button>`}
+        <button type="button" class="btn btn-amber btn-xs" ${(!isMyTurn || me.exiled)?'disabled':''} onclick="event.preventDefault();event.stopPropagation();contributeCard('${c.uid}')">Góp KH</button>
       </div>
     </div>`).join('');
 }
 
 /* =========================================================================
- * GAMEPLAY ACTIONS
+ * 8. EXPOSURE DIE SPINNING MODAL
+ * ========================================================================= */
+function rollExposureDie(surv, reasonText, onDone) {
+  const r = Math.floor(Math.random() * 12);
+  let res;
+  if (r < 6)       res = { type: 'blank',     title: 'An toàn (Trống)', desc: `${surv.name} vượt qua an toàn!` };
+  else if (r < 9)  res = { type: 'wound',     title: 'Vết thương (+1)', desc: `${surv.name} bị thương (+1 vết thương).` };
+  else if (r < 11) res = { type: 'frostbite', title: 'Bỏng lạnh (+1)',  desc: `${surv.name} bị bỏng lạnh (+1 thương & chảy máu).` };
+  else             res = { type: 'bite',      title: 'Vết cắn (Tử vong)', desc: `${surv.name} bị Zombie cắn và hy sinh!` };
+
+  openModal('🎲 XÚC XẮC MẠO HIỂM', `
+    <div style="text-align:center;">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">${reasonText}</div>
+      <div id="expStage" class="exp-stage rolling">
+        ${smartImgHtml(getExposureCandidates('blank'), 'Rolling', '', exposureSvgFallback('blank'))}
+      </div>
+      <div id="expResultTitle" style="font-size:16px; font-weight:900; color:var(--amber); margin-top:6px;">Đang tung xúc xắc...</div>
+      <div id="expResultDesc" style="font-size:12.5px; color:var(--muted); margin-top:3px;">Vui lòng chờ...</div>
+    </div>`);
+  document.getElementById('modalFoot').innerHTML = '';
+
+  setTimeout(() => {
+    const stage = document.getElementById('expStage');
+    if (stage) {
+      stage.classList.remove('rolling');
+      stage.innerHTML = smartImgHtml(getExposureCandidates(res.type), res.title, '', exposureSvgFallback(res.type));
+    }
+    const tEl = document.getElementById('expResultTitle');
+    const dEl = document.getElementById('expResultDesc');
+    if (tEl) { tEl.textContent = res.title; tEl.style.color = res.type === 'blank' ? '#6ee7b7' : '#fca5a5'; }
+
+    if (res.type === 'wound') {
+      if (surv.skillId === 'guard') {
+        if (dEl) dEl.textContent = `${surv.name} (Cận vệ) đã đỡ được vết thương!`;
+      } else {
+        surv.wounds += 1;
+        if (dEl) dEl.textContent = res.desc;
+      }
+    } else if (res.type === 'frostbite') {
+      surv.wounds += 1; surv.frostbite += 1;
+      if (dEl) dEl.textContent = res.desc;
+    } else if (res.type === 'bite') {
+      surv.wounds = 3; surv.alive = false;
+      appState.morale = Math.max(0, appState.morale - 1);
+      if (dEl) dEl.textContent = res.desc;
+    } else {
+      if (dEl) dEl.textContent = res.desc;
+    }
+
+    if (surv.wounds >= 3 && surv.alive) {
+      surv.alive = false;
+      appState.morale = Math.max(0, appState.morale - 1);
+      toast(`${surv.name} đã hy sinh do vết thương quá nặng (-1 Morale)!`, 'err');
+    }
+
+    document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn btn-ice btn-sm" onclick="event.preventDefault();closeModal()">Xác nhận</button>`;
+    if (onDone) onDone();
+    checkWinLose(); renderAll(); syncOnlineState();
+  }, 800);
+}
+
+/* =========================================================================
+ * 9. GAMEPLAY ACTIONS
  * ========================================================================= */
 window.selectDie = function (i) {
   appState.selectedDieIdx = (appState.selectedDieIdx === i) ? null : i;
   renderAll();
 };
-window.selectMySurv = function (i) { appState.selectedSurvIdx = i; renderAll(); };
-window.selectTargetLoc = function (locId) { appState.selectedTargetLoc = locId; renderAll(); };
+window.selectMySurv = function (i) {
+  appState.selectedSurvIdx = i;
+  appState.moveMode = false;
+  renderAll();
+};
 
 function getActiveSurv() {
   const me = getMe();
   if (!me) return null;
-  const alive = me.survivors.filter(s => s.alive);
-  return alive[appState.selectedSurvIdx] || null;
+  return me.survivors.filter(s => s.alive)[appState.selectedSurvIdx] || null;
 }
 
 function consumeSelectedDie() {
@@ -1342,63 +1431,75 @@ function consumeSelectedDie() {
   return die;
 }
 
-window.actMove = function () {
+window.toggleMoveMode = function () {
   const surv = getActiveSurv();
   if (!surv || surv.movedThisTurn) return;
-  const dest = (surv.loc === 'colony') ? appState.selectedTargetLoc : 'colony';
+  appState.moveMode = !appState.moveMode;
+  renderAll();
+};
+
+window.handleLocationClick = function (locId) {
+  if (!appState.moveMode) return;
   const me = getMe();
+  const surv = getActiveSurv();
+  if (!me || !surv || surv.movedThisTurn) return;
+  if (locId === surv.loc) return;
+  if (locId === 'colony' && me.exiled) return toast('Người bị trục xuất không thể vào Colony!', 'err');
+
+  appState.moveMode = false;
+  surv.loc = locId;
+  surv.movedThisTurn = true;
+  const locName = LOCATIONS.find(l => l.id === locId)?.name || locId;
+  addLog(`${surv.name} di chuyển đến ${locName}.`);
+
   const fIdx = me.hand.findIndex(c => c.effect === 'fuel');
   if (fIdx !== -1) {
     me.hand.splice(fIdx, 1);
-    toast('Dùng Nhiên liệu: đi an toàn không gặp rủi ro!', 'ok');
-  } else if (surv.skillId !== 'stealth') {
-    const risk = 1 + Math.floor(Math.random() * 6);
-    if (risk === 1 && surv.skillId !== 'guard') {
-      surv.wounds += 1;
-      toast(`${surv.name} gặp rủi ro khi đi (+1 vết thương)!`, 'err');
-      if (surv.wounds >= 3) { surv.alive = false; appState.morale = Math.max(0, appState.morale - 1); }
-    }
+    toast('Dùng Nhiên liệu: đi an toàn không cần tung Mạo hiểm!', 'ok');
+    renderAll(); syncOnlineState();
+  } else if (surv.skillId === 'stealth') {
+    toast(`${surv.name} (Ẩn nấp): đi an toàn!`, 'ok');
+    renderAll(); syncOnlineState();
+  } else {
+    renderAll();
+    rollExposureDie(surv, `${surv.name} di chuyển đến ${locName}`);
   }
-  surv.loc = dest;
-  surv.movedThisTurn = true;
-  addLog(`${surv.name} đến ${LOCATIONS.find(l => l.id === dest)?.name || dest}.`);
-  checkWinLose(); renderAll(); syncOnlineState();
 };
 
 window.actAttack = function () {
   const surv = getActiveSurv();
   const die = consumeSelectedDie();
   if (!surv || !die) return;
-  const wBonus = surv.weapon ? (surv.weapon.atkBonus + (surv.skillId === 'tactic' ? 1 : 0)) : 0;
-  const sBonus = surv.skillId === 'hunter' ? 1 : 0;
-  if (die.val + wBonus + sBonus >= surv.atk) {
-    if (surv.loc === 'colony') {
-      const g = appState.gates.find(gt => gt.includes('zombie'));
-      if (g) g[g.indexOf('zombie')] = 'empty';
-    } else {
-      const slots = appState.outer[surv.loc].slots;
-      const zi = slots.indexOf('zombie');
-      if (zi !== -1) slots[zi] = 'empty';
-    }
-    appState.zombiesKilled++;
-    addLog(`${surv.name} tiêu diệt 1 Zombie!`);
-    toast('Tiêu diệt 1 Zombie!', 'ok');
-    checkWinLose();
+  appState.moveMode = false;
+  if (surv.loc === 'colony') {
+    const g = appState.gates.find(gt => gt.includes('zombie'));
+    if (g) g[g.indexOf('zombie')] = 'empty';
   } else {
-    toast(`Đánh trượt! (${die.val + wBonus + sBonus} < ${surv.atk})`, 'err');
+    const slots = appState.outer[surv.loc].slots;
+    const zi = slots.indexOf('zombie');
+    if (zi !== -1) slots[zi] = 'empty';
   }
-  renderAll(); syncOnlineState();
+  appState.zombiesKilled++;
+  addLog(`${surv.name} tiêu diệt 1 Zombie!`);
+  toast('Tiêu diệt 1 Zombie!', 'ok');
+
+  if (surv.weapon && surv.weapon.safeAtk) {
+    checkWinLose(); renderAll(); syncOnlineState();
+  } else {
+    renderAll();
+    rollExposureDie(surv, `${surv.name} cận chiến tiêu diệt Zombie`);
+  }
 };
 
 window.actBarricade = function () {
   const surv = getActiveSurv();
   if (!surv) return;
+  appState.moveMode = false;
   if (surv.skillId === 'builder' && !surv.freeBuildUsed) {
     surv.freeBuildUsed = true;
     toast('Thợ xây: Dựng Rào miễn phí!', 'ok');
   } else {
-    const die = consumeSelectedDie();
-    if (!die) return;
+    if (!consumeSelectedDie()) return;
   }
   if (surv.loc === 'colony') {
     const g = appState.gates.find(gt => gt.includes('empty'));
@@ -1414,8 +1515,8 @@ window.actBarricade = function () {
 
 window.actCleanWaste = function () {
   const surv = getActiveSurv();
-  const die = consumeSelectedDie();
-  if (!surv || !die) return;
+  if (!surv || !consumeSelectedDie()) return;
+  appState.moveMode = false;
   const amt = surv.skillId === 'cleaner' ? 4 : 3;
   appState.waste = Math.max(0, appState.waste - amt);
   addLog(`${surv.name} dọn ${amt} rác.`);
@@ -1425,16 +1526,14 @@ window.actCleanWaste = function () {
 
 window.actSearch = function () {
   const surv = getActiveSurv();
-  const die = consumeSelectedDie();
-  if (!surv || !die) return;
+  if (!surv || !consumeSelectedDie()) return;
+  appState.moveMode = false;
   const loc = appState.outer[surv.loc];
   if (!loc || loc.deck.length === 0) return toast('Khu vực đã hết bài!', 'err');
   const me = getMe();
   const card = loc.deck.pop();
   me.hand.push(card);
-  if (surv.skillId === 'scout' && loc.deck.length > 0) {
-    me.hand.push(loc.deck.pop());
-  }
+  if (surv.skillId === 'scout' && loc.deck.length > 0) me.hand.push(loc.deck.pop());
   addLog(`${surv.name} tìm thấy "${card.name}".`);
   toast('Nhặt được: ' + card.name, 'ok');
   renderAll(); syncOnlineState();
@@ -1451,11 +1550,11 @@ window.useCard = function (uid) {
     appState.food += c.val + extra;
     toast(`+${c.val + extra} Lương thực!`, 'ok');
   } else if (c.effect === 'med') {
-    if (s) s.wounds = Math.max(0, s.wounds - (s.skillId === 'medic' ? 2 : 1));
+    if (s) { s.wounds = Math.max(0, s.wounds - (s.skillId === 'medic' ? 2 : 1)); s.frostbite = 0; }
     toast('Đã sơ cứu vết thương!', 'ok');
   } else if (c.effect === 'outsider') {
     const used = new Set(appState.players.flatMap(p => p.survivors.map(x => x.id)));
-    const added = pickRandomSurvivors(c.val, used);
+    const added = pickRandomSurvivors(c.val, used, me.exiled ? 'supermarket' : 'colony');
     me.survivors.push(...added);
     toast(`Chào đón +${added.length} Cư dân mới!`, 'ok');
   } else {
@@ -1467,51 +1566,39 @@ window.useCard = function (uid) {
   renderAll(); syncOnlineState();
 };
 
-// Contribute ANY card in hand: matching type => +1, wrong type => -1 (sabotage!)
 window.contributeCard = function (uid) {
   const me = getMe();
+  if (!me || me.exiled) return toast('Người bị trục xuất không thể góp Khủng hoảng!', 'err');
   const idx = me.hand.findIndex(c => c.uid === uid);
   if (idx === -1) return;
   const c = me.hand.splice(idx, 1)[0];
-  if (c.type === appState.crisis.type) {
-    appState.crisis.have++;
-    if (appState.crisis.have >= appState.crisis.need) {
-      const bonus = me.survivors.some(s => s.alive && s.skillId === 'leader') ? 2 : 1;
-      appState.morale += bonus;
-      appState.food += 1;
-      toast(`Hoàn thành Khủng hoảng! +${bonus} Morale & +1 Ăn`, 'ok');
-    } else {
-      toast('Đã góp đúng loại vào Khủng hoảng (+1)!', 'ok');
-    }
-  } else {
-    appState.crisis.have = Math.max(0, appState.crisis.have - 1);
-    toast('Lá bài khác loại: đã phá hoại Khủng hoảng (-1)!', 'err');
-  }
-  addLog(`${me.name} đã đóng góp 1 lá bài bí mật vào Khủng hoảng.`);
+  appState.crisis.cards.push({ type: c.type, by: me.name });
+  addLog(`${me.name} góp úp 1 lá vào Khủng hoảng (${appState.crisis.cards.length} lá).`);
+  toast(`Đã góp úp 1 lá vào Khủng hoảng (Tổng: ${appState.crisis.cards.length})!`, 'ok');
   closeModal(); renderAll(); syncOnlineState();
 };
 
 window.openCrisisModal = function () {
   const me = getMe();
-  if (!me || !me.hand.length) return toast('Bạn không có lá bài nào trên tay!', 'err');
+  if (!me || me.exiled) return toast('Bạn không thể góp Khủng hoảng!', 'err');
+  if (!me.hand.length) return toast('Bạn không có lá bài nào trên tay!', 'err');
   openModal(`🏮 Góp Khủng hoảng (Cần: ${appState.crisis.type})`, `
-    <div style="font-size:12px; color:var(--text-muted);">Bạn có thể góp <strong>bất kỳ lá nào</strong>. Đúng loại +1 tiến độ; sai loại -1 tiến độ (phá hoại).</div>
-    ${me.hand.map(c => `<button class="btn btn-ghost" style="width:100%; justify-content:space-between;" onclick="contributeCard('${c.uid}')">
+    <div style="font-size:12px; color:var(--muted);">Góp úp bao nhiêu lá cũng được (bất kỳ loại nào). Tất cả lá sẽ được <strong>lật tổng kết khi hết vòng</strong>.</div>
+    ${me.hand.map(c => `<button type="button" class="btn btn-ghost" style="width:100%; justify-content:space-between;" onclick="event.preventDefault();event.stopPropagation();contributeCard('${c.uid}')">
       <span>${c.name}</span><span class="tag">${c.type}</span>
     </button>`).join('')}`);
 };
 
-// Equip weapon to ANY alive survivor (yours or teammates')
 window.openEquipWeaponModal = function (uid) {
   const me = getMe();
   const c = me.hand.find(x => x.uid === uid);
   if (!c) return;
   const rows = [];
-  appState.players.filter(p => !p.exiled).forEach(p => {
+  appState.players.forEach(p => {
     p.survivors.filter(s => s.alive).forEach(s => {
-      rows.push(`<button class="btn btn-ghost" style="width:100%; justify-content:space-between;" onclick="equipWeaponTo('${uid}','${p.id}',${s.id})">
-        <span>${s.name} <small style="color:var(--text-muted);">(${p.name})</small></span>
-        <span class="tag wpn">⚔ ${s.atk}+ ${s.weapon ? '• Đang cầm ' + s.weapon.name : ''}</span>
+      rows.push(`<button type="button" class="btn btn-ghost" style="width:100%; justify-content:space-between;" onclick="event.preventDefault();equipWeaponTo('${uid}','${p.id}',${s.id})">
+        <span>${s.name} <small style="color:var(--muted);">(${p.name})</small></span>
+        <span class="tag wpn">⚔ ${s.atk}+ ${s.weapon ? '• ' + s.weapon.name : ''}</span>
       </button>`);
     });
   });
@@ -1535,24 +1622,20 @@ window.endMyTurn = function () {
   me.survivors.forEach(s => { s.movedThisTurn = false; s.freeBuildUsed = false; });
   me.dice = rollDice(3);
   appState.selectedDieIdx = null;
+  appState.moveMode = false;
   appState.timerSec = 120;
   advanceTurn();
 };
 
 function advanceTurn() {
-  let guard = 0;
-  do {
-    appState.turnIndex++;
-    if (appState.turnIndex >= appState.players.length) {
-      appState.turnIndex = 0;
-      endRoundColonyPhase();
-    }
-    guard++;
-  } while (appState.players[appState.turnIndex]?.exiled && guard < 20);
-
+  appState.turnIndex++;
+  if (appState.turnIndex >= appState.players.length) {
+    appState.turnIndex = 0;
+    endRoundColonyPhase();
+  }
   const active = appState.players[appState.turnIndex];
   if (active && active.isBot && appState.screen === 'game') {
-    setTimeout(() => botTakeTurn(active), 420);
+    setTimeout(() => botTakeTurn(active), 380);
   }
   renderAll(); syncOnlineState();
 }
@@ -1562,26 +1645,39 @@ function botTakeTurn(bot) {
     appState.zombiesKilled++;
     addLog(`${bot.name} tiêu diệt 1 Zombie!`);
   } else {
-    addLog(`${bot.name} củng cố phòng thủ.`);
+    addLog(`${bot.name} hành động.`);
   }
   checkWinLose();
   if (appState.screen === 'game') advanceTurn();
 }
 
 function endRoundColonyPhase() {
+  const match = appState.crisis.cards.filter(c => c.type === appState.crisis.type).length;
+  const wrong = appState.crisis.cards.length - match;
+  const net = match - wrong;
+  if (net >= appState.crisis.need) {
+    let mGain = 1;
+    if (net >= appState.crisis.need + 2) mGain += 1;
+    if (appState.players.some(p => !p.exiled && p.survivors.some(s => s.alive && s.skillId === 'leader'))) mGain += 1;
+    appState.morale += mGain;
+    appState.food += 1;
+    toast(`Khủng hoảng THÀNH CÔNG (${match} đúng, ${wrong} phá): +${mGain} Morale & +1 Ăn!`, 'ok');
+  } else {
+    appState.morale = Math.max(0, appState.morale - 1);
+    toast(`Khủng hoảng THẤT BẠI (${match} đúng, ${wrong} phá): -1 Morale!`, 'err');
+  }
+
   appState.round++;
   const g = appState.gates[Math.floor(Math.random() * appState.gates.length)];
-  if (g) {
-    const ei = g.indexOf('empty');
-    if (ei !== -1) g[ei] = 'zombie';
-  }
+  if (g) { const ei = g.indexOf('empty'); if (ei !== -1) g[ei] = 'zombie'; }
   if (appState.food > 0) appState.food--;
   else appState.morale = Math.max(0, appState.morale - 1);
   if (appState.waste >= 10) appState.morale = Math.max(0, appState.morale - 1);
+
   appState.crisis = {
     type: CRISIS_TYPES[appState.round % CRISIS_TYPES.length],
     need: Math.max(2, Math.floor(appState.players.length * 0.7)),
-    have: 0
+    cards: []
   };
   appState.timerSec = 120;
   addLog(`Sang Vòng ${appState.round}! Khủng hoảng mới: ${appState.crisis.type}.`);
@@ -1603,16 +1699,61 @@ function checkWinLose() {
 
 function openEndModal(title, msg) {
   openModal(title, `<div style="font-size:14px; text-align:center; padding:10px 0;">${msg}</div>`);
-  document.getElementById('modalFoot').innerHTML = `<button class="btn btn-primary" onclick="exitToLobby()">Về sảnh chờ</button>`;
+  document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn btn-ice" onclick="event.preventDefault();exitToLobby()">Về sảnh chờ</button>`;
 }
 
 /* =========================================================================
- * MODALS & 9-STEP TUTORIAL
+ * 10. EXILE VOTING & MODALS
  * ========================================================================= */
+window.openExileModal = function () {
+  const targets = appState.players.filter(p => !p.exiled && p.id !== appState.myId);
+  openModal('⚖️ Đề nghị Bỏ phiếu Trục xuất', targets.length
+    ? `<div style="font-size:12px; color:var(--muted);">Người bị trục xuất <strong>vẫn tiếp tục chơi</strong> ở 6 khu ngoài.</div>` +
+      targets.map(p => `<button type="button" class="btn btn-red" style="width:100%; justify-content:space-between;" onclick="event.preventDefault();startExileVote('${p.id}')"><span>Bỏ phiếu trục xuất ${p.name}</span><span>⚖️</span></button>`).join('')
+    : 'Không còn người chơi để đề nghị trục xuất.');
+};
+
+window.startExileVote = function (targetId) {
+  const target = appState.players.find(p => p.id === targetId);
+  if (!target) return;
+  openModal(`⚖️ Bỏ phiếu Trục xuất: ${target.name}`, `
+    <div style="font-size:13px;">Bạn có đồng ý trục xuất <strong>${target.name}</strong> khỏi Khu trú ẩn (Colony) không?</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" class="btn btn-red" onclick="event.preventDefault();submitExileVote('${targetId}', true)">✅ Đồng ý trục xuất</button>
+      <button type="button" class="btn btn-ghost" onclick="event.preventDefault();submitExileVote('${targetId}', false)">❌ Phản đối</button>
+    </div>`);
+};
+
+window.submitExileVote = function (targetId, myYes) {
+  const target = appState.players.find(p => p.id === targetId);
+  if (!target) return;
+  let yes = myYes ? 1 : 0, no = myYes ? 0 : 1;
+  appState.players.filter(p => p.id !== appState.myId && p.id !== targetId).forEach(p => {
+    const voteYes = target.role === 'betrayer' ? (Math.random() > 0.25) : (Math.random() > 0.65);
+    if (voteYes) yes++; else no++;
+  });
+
+  if (yes > no) {
+    target.exiled = true;
+    target.survivors.forEach(s => { if (s.loc === 'colony') s.loc = 'supermarket'; });
+    if (target.role === 'betrayer') {
+      toast(`(${yes}-${no}) Đã trục xuất ${target.name} (Kẻ Phản Bội)! Họ vẫn tiếp tục chơi bên ngoài.`, 'ok');
+    } else {
+      appState.wrongExiles++;
+      appState.morale = Math.max(0, appState.morale - 1);
+      toast(`(${yes}-${no}) Trục xuất nhầm Phe Dân (${target.name})! -1 Morale.`, 'err');
+    }
+    addLog(`${target.name} bị trục xuất (${yes}-${no}) và rời khỏi Colony.`);
+  } else {
+    toast(`(${yes}-${no}) Không đủ phiếu, ${target.name} ở lại Colony.`, 'ok');
+  }
+  closeModal(); checkWinLose(); renderAll(); syncOnlineState();
+};
+
 function openModal(title, html) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('modalFoot').innerHTML = `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Đóng</button>`;
+  document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();closeModal()">Đóng</button>`;
   document.getElementById('genericModal').classList.remove('hidden');
 }
 window.closeModal = function () { document.getElementById('genericModal').classList.add('hidden'); };
@@ -1621,55 +1762,34 @@ window.openCardZoom = function (uid) {
   const c = getMe()?.hand.find(x => x.uid === uid);
   if (!c) return;
   openModal(c.name, `<div style="text-align:center;">
-    <div style="width:180px; aspect-ratio:3/4; margin:0 auto 10px; border-radius:8px; overflow:hidden; border:1.5px solid var(--border-bright); background:#08111c; display:flex; align-items:center; justify-content:center;">
-      ${smartImgHtml(getCardCandidates(c.imgKey), c.name, '', '<span style="font-size:40px;">🎴</span>')}
+    <div style="width:220px; aspect-ratio:3/4; margin:0 auto 10px; border-radius:9px; overflow:hidden; border:1.5px solid var(--ice); background:#080f1a; display:flex; align-items:center; justify-content:center;">
+      ${smartImgHtml(getCardCandidates(c.imgKey), c.name, '', '<span style="font-size:44px;">🎴</span>')}
     </div>
-    <div class="tag">Loại: ${c.type}</div>
+    <span class="tag">Loại: ${c.type}</span>
   </div>`);
 };
 
 window.openPlayerPublicInfo = function (pid) {
   const p = appState.players.find(x => x.id === pid);
   if (!p) return;
-  openModal('👤 ' + p.name, `
-    <div style="font-size:11.5px; color:var(--text-muted);">Thông tin công khai • Ẩn bài trên tay (${p.hand.length} lá) &amp; Vai trò bí mật</div>
-    ${p.survivors.map(s => `<div class="surv-card">${avatarHtml(s, 'md')}<div class="surv-body">
-      <div class="surv-top"><span class="surv-name">${s.name}</span><span class="surv-loc">📍 ${LOCATIONS.find(l => l.id === s.loc)?.name || s.loc}</span></div>
-      <div class="surv-tags">
+  openModal('👤 ' + p.name + (p.exiled ? ' (🚫 Bị trục xuất)' : ''), `
+    <div style="font-size:12px; color:var(--muted);">Thông tin công khai • Ẩn bài trên tay (${p.hand.length} lá) &amp; Vai trò bí mật</div>
+    ${p.survivors.map(s => `<div class="hero-surv-card" style="border-color:var(--line);">${avatarHtml(s, 'md')}<div class="hero-surv-body">
+      <div class="hero-surv-top"><span style="font-weight:800; font-size:13.5px;">${s.name}</span><span class="hero-surv-loc">📍 ${LOCATIONS.find(l => l.id === s.loc)?.name || s.loc}</span></div>
+      <div class="tag-row">
         <span class="tag atk">⚔ ${s.atk}+</span><span class="tag srch">🔍 ${s.srch}+</span>
         <span class="tag skill">★ ${s.skillName}</span>
         ${s.weapon ? `<span class="tag wpn">🔫 ${s.weapon.name}</span>` : ''}
         ${s.wounds > 0 ? `<span class="tag wound">🩸 ${s.wounds}/3</span>` : ''}
       </div>
-      <div class="surv-skill-desc">${s.skillDesc}</div>
+      <div class="hero-skill-desc">${s.skillDesc}</div>
     </div></div>`).join('')}
-    <div style="font-size:12px;"><strong>Xúc xắc:</strong> ${p.dice.map(d => d.used ? `<s style="color:var(--text-dim);">[${d.val}]</s>` : `[${d.val}]`).join(' ')}</div>`);
-};
-
-window.openExileModal = function () {
-  const targets = appState.players.filter(p => !p.exiled && p.id !== appState.myId);
-  openModal('⚖️ Bỏ phiếu Trục xuất', targets.length
-    ? targets.map(p => `<button class="btn btn-danger" style="width:100%; justify-content:space-between;" onclick="voteExile('${p.id}')"><span>Trục xuất ${p.name}</span><span>⚖️</span></button>`).join('')
-    : 'Không còn người chơi để trục xuất.');
-};
-
-window.voteExile = function (pid) {
-  const p = appState.players.find(x => x.id === pid);
-  if (!p) return;
-  p.exiled = true;
-  if (p.role === 'betrayer') {
-    toast(`Chính xác! ${p.name} là Kẻ Phản Bội!`, 'ok');
-  } else {
-    appState.wrongExiles++;
-    appState.morale = Math.max(0, appState.morale - 1);
-    toast(`Nhầm rồi! ${p.name} là Phe Dân (-1 Morale).`, 'err');
-  }
-  closeModal(); checkWinLose(); renderAll(); syncOnlineState();
+    <div style="font-size:12px;"><strong>Xúc xắc:</strong> ${p.dice.map(d => d.used ? `<s style="color:var(--dim);">[${d.val}]</s>` : `[${d.val}]`).join(' ')}</div>`);
 };
 
 window.openCodexModal = function () {
   const skillsHtml = SKILLS.map(sk => `<span class="tag skill" style="margin:2px;">★ ${sk.name}: ${sk.desc}</span>`).join('');
-  const listHtml = SURVIVOR_ROSTER.map(s => `<div class="player-chip">${avatarHtml(s)}<div style="font-size:11px;"><strong>${s.name}</strong><br><span style="color:var(--text-muted);">⚔${s.atk}+ • 🔍${s.srch}+ • ${s.skillName}</span></div></div>`).join('');
+  const listHtml = SURVIVOR_ROSTER.map(s => `<div class="chip-row">${avatarHtml(s)}<div style="font-size:11px;"><strong>${s.name}</strong><br><span style="color:var(--muted);">⚔${s.atk}+ • 🔍${s.srch}+ • ${s.skillName}</span></div></div>`).join('');
   openModal('📚 100 Nhân vật & 10 Kỹ năng', `<input class="input-field" placeholder="Tìm tên nhân vật hoặc kỹ năng..." oninput="filterCodex(this.value)"><div style="display:flex; flex-wrap:wrap; gap:3px;">${skillsHtml}</div><div id="codexGrid" class="lobby-grid">${listHtml}</div>`);
 };
 
@@ -1677,22 +1797,22 @@ window.filterCodex = function (q) {
   const k = q.trim().toLowerCase();
   const filtered = SURVIVOR_ROSTER.filter(s => s.name.toLowerCase().includes(k) || s.skillName.toLowerCase().includes(k));
   const el = document.getElementById('codexGrid');
-  if (el) el.innerHTML = filtered.map(s => `<div class="player-chip">${avatarHtml(s)}<div style="font-size:11px;"><strong>${s.name}</strong><br><span style="color:var(--text-muted);">⚔${s.atk}+ • 🔍${s.srch}+ • ${s.skillName}</span></div></div>`).join('');
+  if (el) el.innerHTML = filtered.map(s => `<div class="chip-row">${avatarHtml(s)}<div style="font-size:11px;"><strong>${s.name}</strong><br><span style="color:var(--muted);">⚔${s.atk}+ • 🔍${s.srch}+ • ${s.skillName}</span></div></div>`).join('');
 };
 
 window.openRulesModal = function () {
-  openModal('📜 Luật chơi nhanh', `<ul style="padding-left:16px; display:flex; flex-direction:column; gap:5px; font-size:12.5px;">
+  openModal('📜 Luật chơi nhanh', `<ul style="padding-left:16px; display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
     <li><strong>Bài khởi đầu:</strong> 1–5 người nhận 5 lá cơ bản; 6–10 người nhận 8 lá cơ bản.</li>
-    <li><strong>6 Khu ngoài:</strong> Mỗi khu có 30 lá chia đều 4 loại vật phẩm.</li>
-    <li><strong>Xúc xắc:</strong> Phải bấm chọn 1 viên xúc xắc hình ảnh thì các nút hành động cần xúc xắc mới phát sáng.</li>
-    <li><strong>Khủng hoảng:</strong> Có thể góp bất kỳ lá nào (đúng loại +1, sai loại -1 phá hoại).</li>
+    <li><strong>Di chuyển:</strong> Bấm nút "Đi" để làm sáng các khu hợp lệ rồi bấm vào khu muốn đến.</li>
+    <li><strong>Khủng hoảng:</strong> Góp úp bao nhiêu lá cũng được, lật tổng kết khi hết vòng.</li>
+    <li><strong>Trục xuất:</strong> Bỏ phiếu quá bán; người bị trục xuất vẫn tiếp tục chơi ở 6 khu ngoài.</li>
   </ul>`);
 };
 
 window.openChatModal = function () {
-  openModal('💬 Trò chuyện', `<div style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;">
-    ${appState.chats.length ? appState.chats.map(c => `<div class="panel" style="padding:4px 7px; font-size:12px;"><strong>${c.name}:</strong> ${c.text}</div>`).join('') : '<span style="color:var(--text-dim);">Chưa có tin nhắn.</span>'}
-  </div><div class="join-row"><input id="chatInput" class="input-field" placeholder="Nhập tin nhắn..."><button class="btn btn-primary" onclick="sendChat()">Gửi</button></div>`);
+  openModal('💬 Trò chuyện', `<div style="max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;">
+    ${appState.chats.length ? appState.chats.map(c => `<div class="panel" style="padding:5px 8px; font-size:12px;"><strong>${c.name}:</strong> ${c.text}</div>`).join('') : '<span style="color:var(--dim);">Chưa có tin nhắn.</span>'}
+  </div><div class="join-row"><input id="chatInput" class="input-field" placeholder="Nhập tin nhắn..."><button type="button" class="btn btn-ice" onclick="event.preventDefault();sendChat()">Gửi</button></div>`);
 };
 
 window.sendChat = function () {
@@ -1704,7 +1824,7 @@ window.sendChat = function () {
 
 window.confirmExitGame = function () {
   openModal('Về sảnh chờ?', 'Bạn muốn thoát ván đấu hiện tại?');
-  document.getElementById('modalFoot').innerHTML = `<button class="btn btn-ghost btn-sm" onclick="closeModal()">Ở lại</button><button class="btn btn-danger btn-sm" onclick="exitToLobby()">Về sảnh</button>`;
+  document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();closeModal()">Ở lại</button><button type="button" class="btn btn-red btn-sm" onclick="event.preventDefault();exitToLobby()">Về sảnh</button>`;
 };
 
 window.exitToLobby = function () {
@@ -1747,7 +1867,7 @@ function renderTutorialStep() {
     ring.style.height = (r.height + 6) + 'px';
     const below = window.innerHeight - r.bottom;
     box.style.top = (below > 140 ? Math.min(window.innerHeight - 140, r.bottom + 10) : Math.max(10, r.top - 135)) + 'px';
-    box.style.left = Math.max(10, Math.min(window.innerWidth - 360, r.left)) + 'px';
+    box.style.left = Math.max(10, Math.min(window.innerWidth - 370, r.left)) + 'px';
   }
 }
 
