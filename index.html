@@ -1,556 +1,335 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Dead of Winter Online (V3.0)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg-void:#070d16;
-    --bg-deep:#0c1624;
-    --bg-panel:#111f33;
-    --bg-card:#15263d;
-    --bg-elev:#1c314e;
-    --border-steel:#2e4866;
+    --bg:#060c16;
+    --panel:rgba(12,21,36,0.95);
+    --panel-2:#0d192b;
+    --border-steel:#2b4566;
     --border-frost:#6ea8cf;
-    --ice:#8fd3ff;
     --amber:#f5b041;
-    --ember:#f06529;
-    --crimson:#e74c3c;
-    --emerald:#2ecc71;
-    --text:#f0f6fc;
-    --text-dim:#9db4cc;
-    --shadow:0 10px 28px rgba(0,0,0,0.52);
+    --ice:#8fd3ff;
+    --text:#eaf3ff;
+    --text-dim:#96acc7;
+    --danger:#ff5d6c;
+    --ok:#38d39f;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
   html,body{
     width:100%;max-width:100vw;min-height:100vh;
-    overflow-x:hidden;
-    background:radial-gradient(circle at 50% 0%, #1a304d 0%, #0a1422 52%, #050a11 100%);
+    background:radial-gradient(circle at 50% 15%, #122640 0%, #060c16 65%);
     color:var(--text);
-    font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;
-    font-size:13px;line-height:1.35;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:13px;line-height:1.35;overflow-x:hidden;
   }
   button{
     font-family:inherit;color:inherit;border:none;background:none;cursor:pointer;
-    user-select:none;transition:transform .08s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    transition:transform .08s ease,opacity .15s ease,border-color .15s ease;
   }
   button:active:not(:disabled){transform:scale(0.97);}
-  button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(0.5);}
-  input,select{font-family:inherit;color:inherit;}
+  button:disabled{opacity:.42;cursor:not-allowed;}
 
-  .screen{display:none;width:100%;min-height:100vh;flex-direction:column;}
-  .screen.active{display:flex;}
+  .app{display:flex;flex-direction:column;gap:7px;padding:7px;min-height:100vh;max-width:1400px;margin:0 auto;}
 
-  /* BUTTONS */
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:5px;
-    padding:7px 12px;border-radius:8px;font-weight:700;font-size:12px;
-    background:var(--bg-elev);border:1px solid var(--border-steel);color:#fff;white-space:nowrap;
-  }
-  .btn:hover:not(:disabled){border-color:var(--border-frost);background:#223a5c;}
-  .btn-ember{background:linear-gradient(180deg,#ff7f42,#d94f1c);border:1px solid #ffb085;color:#fff;box-shadow:0 4px 14px rgba(240,101,41,0.35);}
-  .btn-emerald{background:linear-gradient(180deg,#3be084,#1f9e57);border:1px solid #82f5b3;color:#052111;}
-  .btn-crimson{background:linear-gradient(180deg,#d94b54,#96242c);border:1px solid #ff9aa1;color:#fff;}
-  .btn-amber{background:linear-gradient(180deg,#e6a93c,#a87018);border:1px solid #ffd580;color:#1d1202;}
-
-  /* ==================== SCREEN 1: COMPACT START MENU ==================== */
-  .home-wrap{
-    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:16px;gap:14px;max-width:520px;width:100%;margin:0 auto;
-  }
-  .home-header{
-    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  }
-  .home-brand h1{
-    font-family:'Oswald',sans-serif;font-size:32px;font-weight:700;letter-spacing:1.2px;color:#fff;
-    text-shadow:0 2px 18px rgba(143,211,255,0.35);line-height:1.05;
-  }
-  .home-brand p{font-size:11px;color:var(--ice);font-weight:600;letter-spacing:.6px;margin-top:2px;}
-  .home-top-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-  .home-card{
-    width:100%;background:rgba(13,22,35,0.95);border:1.5px solid var(--border-frost);
-    border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);
-  }
-  .field label{display:block;font-size:11.5px;font-weight:700;color:var(--ice);margin-bottom:4px;}
-  .field input{
-    width:100%;padding:10px 12px;border-radius:9px;background:#09121e;
-    border:1px solid var(--border-steel);color:#fff;font-size:13.5px;outline:none;
-  }
-  .field input:focus{border-color:var(--amber);}
-  .home-divider{
-    display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;color:var(--text-dim);letter-spacing:.6px;
-  }
-  .home-divider::before,.home-divider::after{content:"";flex:1;height:1px;background:var(--border-steel);}
-  .join-row{display:flex;gap:8px;}
-  .join-row input{
-    flex:1;padding:9px 12px;border-radius:9px;background:#09121e;border:1px solid var(--border-steel);
-    color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px;outline:none;
-  }
-  .join-row input:focus{border-color:var(--emerald);}
-
-  /* ==================== SCREEN 2: COMPACT 3-COLUMN LOBBY ==================== */
-  .lobby-wrap{
-    flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 14px;
-    max-width:980px;width:100%;margin:0 auto;min-height:100vh;justify-content:flex-start;
-  }
-  .lobby-top{
+  /* TOP BAR */
+  .topbar{
     display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
-    background:linear-gradient(90deg,#122033,#1b304d 50%,#122033);
-    border:1.5px solid var(--border-frost);border-radius:12px;padding:7px 12px;flex-shrink:0;
+    background:var(--panel);border:1px solid var(--border-steel);border-radius:11px;padding:7px 10px;
   }
-  .lobby-3col{
-    display:grid;grid-template-columns:1.05fr 1.25fr 0.95fr;gap:10px;align-items:start;
+  .brand{font-weight:900;font-size:15px;color:var(--amber);letter-spacing:0.4px;}
+  .stats{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .pill{
+    padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;
+    background:#0a1322;border:1px solid var(--border-steel);white-space:nowrap;
   }
-  .lob-card{
-    background:rgba(13,22,35,0.94);border:1px solid var(--border-steel);border-radius:12px;
-    padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);
+  .pill.amber{border-color:#a87624;color:var(--amber);}
+  .pill.ok{border-color:#268a6a;color:#6ef0c4;}
+  .pill.bad{border-color:#9e3240;color:#ff9aa4;}
+  .top-btns{display:flex;gap:5px;flex-wrap:wrap;}
+  .tbtn{
+    padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:800;
+    background:#162942;border:1px solid var(--border-steel);color:#fff;
   }
-  .lob-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;}
-  .lob-card-title{font-family:'Oswald',sans-serif;font-size:14px;font-weight:700;color:#fff;letter-spacing:.3px;}
-  .lob-player-list{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow-y:auto;}
-  .lob-p-item{
-    display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;
-    background:#0c1727;border:1px solid #2b4361;
+  .tbtn.amber{background:linear-gradient(180deg,#6e4e18,#452f0b);border-color:var(--amber);color:var(--amber);}
+  .tbtn.danger{background:#471923;border-color:#a83c4c;color:#ffb4bd;}
+
+  /* PLAYERS BAR */
+  .players-bar{
+    display:flex;gap:6px;overflow-x:auto;padding:5px 8px;
+    background:var(--panel);border:1px solid var(--border-steel);border-radius:11px;
   }
-  .lob-p-item.me{border-color:var(--amber);background:rgba(245,176,65,0.08);}
+  .lob-p{
+    display:flex;align-items:center;gap:8px;flex-shrink:0;
+    background:#0a1423;border:1px solid #28415e;border-radius:10px;padding:4px 9px;
+  }
+  .lob-p.active{border-color:var(--amber);box-shadow:0 0 10px rgba(245,176,65,0.28);}
+  .lob-p.exiled{border-color:#a1355d;background:#26121d;}
   .lob-p-av{
-    width:32px;height:32px;border-radius:7px;overflow:hidden;border:1px solid var(--border-frost);
+    width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--border-frost);
     background:#172a45;display:flex;align-items:center;justify-content:center;
-    font-weight:800;font-size:11px;color:var(--ice);flex-shrink:0;
+    font-weight:800;font-size:13px;color:var(--ice);flex-shrink:0;
+    box-shadow:0 2px 8px rgba(0,0,0,0.45);
   }
-  .lob-p-av img{width:100%;height:100%;object-fit:cover;}
-  .lob-p-info{flex:1;min-width:0;}
-  .lob-p-name{font-weight:700;font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .lob-p-sub{font-size:10px;color:var(--ice);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .lob-p-del{
-    width:22px;height:22px;border-radius:50%;background:#3b1a24;border:1px solid #9e3d52;
-    color:#ffacb4;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;
-  }
-  .lob-code-box{
-    background:rgba(240,101,41,0.1);border:2px dashed var(--ember);border-radius:10px;
-    padding:12px 8px;text-align:center;font-family:'Oswald',sans-serif;font-size:26px;
-    font-weight:700;letter-spacing:4px;color:var(--amber);
-  }
-  .lob-chat-box{
-    background:#0a1320;border:1px solid #2b4361;border-radius:9px;padding:7px;
-    display:flex;flex-direction:column;gap:6px;margin-top:4px;
-  }
-  .lob-chat-log{
-    max-height:110px;overflow-y:auto;font-size:11px;color:#cfe2f5;line-height:1.35;
-    display:flex;flex-direction:column;gap:3px;
-  }
-  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-  .mode-btn{
-    padding:7px 8px;border-radius:999px;font-size:11.5px;font-weight:800;text-align:center;
-    background:#0b1523;border:1px solid #2b4361;color:var(--text-dim);cursor:pointer;
-  }
-  .mode-btn:hover{border-color:var(--border-frost);color:#fff;}
-  .mode-btn.active{
-    border-color:var(--ember);background:rgba(240,101,41,0.22);color:#fff;
-    box-shadow:0 0 10px rgba(240,101,41,0.28);
-  }
-  .chk-pill.compact{
-    display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;
-    background:#0b1523;border:1px solid #2b4361;color:var(--text-dim);
-    font-size:11.5px;font-weight:700;cursor:pointer;user-select:none;
-  }
-  .chk-pill.compact input{accent-color:var(--ember);width:15px;height:15px;cursor:pointer;flex-shrink:0;}
-  .chk-pill.compact.checked{
-    border-color:var(--ember);background:rgba(240,101,41,0.16);color:#fff;
-  }
-  .chat-in{display:flex;gap:5px;}
-  .chat-in input{flex:1;background:#0e1928;border:1px solid #2b425e;border-radius:5px;padding:4px 7px;color:#fff;font-size:11px;outline:none;}
+  .lob-p-av img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .lob-p-info{font-size:11px;}
+  .lob-p-name{font-weight:800;color:#fff;}
+  .lob-p-meta{color:var(--text-dim);font-size:10.5px;}
 
-  /* ==================== SCREEN 3: GAME BOARD ==================== */
-  .game-wrap{display:flex;flex-direction:column;height:100vh;padding:6px 8px;gap:6px;overflow:hidden;}
-  .game-topbar{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
-    background:linear-gradient(90deg,#101e31,#182c47 50%,#101e31);
-    border:1px solid var(--border-frost);border-radius:10px;padding:5px 10px;flex-shrink:0;
-  }
-  .hud-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
-  .hpill{
-    display:inline-flex;align-items:center;gap:4px;background:#0a1320;border:1px solid var(--border-steel);
-    border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;
-  }
-  .hpill.amber{border-color:var(--amber);color:var(--amber);}
-  .hpill.good{border-color:var(--emerald);color:#7ef5b3;}
-  .hpill.bad{border-color:var(--crimson);color:#ff9aa1;}
-  .hpill.click{cursor:pointer;}
-  .hpill.click:hover{border-color:var(--ice);}
-
-  .players-strip{
-    display:flex;align-items:center;gap:6px;overflow-x:auto;flex-shrink:0;
-    padding:2px 2px 3px;scrollbar-width:thin;
-  }
-  .p-chip{
-    display:flex;align-items:center;gap:6px;flex-shrink:0;
-    background:#0c1727;border:1px solid #2b4361;border-radius:9px;padding:4px 8px;font-size:11px;
-  }
-  .p-chip.active{border-color:var(--amber);box-shadow:0 0 10px rgba(245,176,65,0.35);}
-  .p-chip.exiled{border-color:#9e3d52;background:#261218;}
-  .p-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
-
-  /* MAP ARENA */
-  .board-area{
-    position:relative;flex:1;min-height:240px;max-height:54vh;
-    background:radial-gradient(circle at 50% 50%, #243b59 0%, #101f33 65%, #091320 100%);
+  /* MAP BOARD */
+  .board-wrap{
+    position:relative;flex:1;min-height:390px;
+    background:radial-gradient(circle at 50% 50%, #10243d 0%, #07101d 78%);
     border:1px solid var(--border-steel);border-radius:12px;overflow:hidden;
   }
-  .board-roads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;}
-  #map-nodes{position:absolute;inset:0;z-index:2;}
+  .roads-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .map-nodes{position:absolute;inset:0;}
   .map-node{
-    position:absolute;transform:translate(-50%,-50%);
-    background:linear-gradient(180deg,#162840,#0d192b);
-    border:1.5px solid var(--border-steel);border-radius:10px;
-    padding:5px 8px;min-width:118px;max-width:144px;text-align:center;
-    box-shadow:0 6px 18px rgba(0,0,0,0.45);cursor:pointer;
+    position:absolute;transform:translate(-50%,-50%);width:138px;
+    background:rgba(12,22,38,0.94);border:1.5px solid #325175;border-radius:11px;
+    padding:5px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,0.45);cursor:pointer;
   }
   .map-node.colony{
-    width:162px;height:162px;min-width:162px;max-width:162px;
-    border-radius:50%;border:2.5px solid var(--amber);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-    background:radial-gradient(circle,#263952 0%,#122033 72%);
+    width:176px;border:2px solid var(--amber);
+    background:linear-gradient(180deg,rgba(46,35,18,0.95),rgba(18,24,36,0.95));
   }
   .map-node.move-target{
-    border-color:var(--emerald)!important;
-    box-shadow:0 0 0 3px rgba(46,204,113,0.45),0 0 18px rgba(46,204,113,0.65)!important;
-    animation:pulseG 1s infinite;
+    border-color:var(--ok);box-shadow:0 0 0 3px rgba(56,211,159,0.5),0 0 18px rgba(56,211,159,0.65);
   }
-  @keyframes pulseG{0%,100%{transform:translate(-50%,-50%) scale(1);}50%{transform:translate(-50%,-50%) scale(1.05);}}
-  .mn-title{font-weight:800;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .mn-stats{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:3px;font-size:10px;font-weight:800;}
-  .tag-z{background:#7d1f28;color:#ffd0d4;padding:1px 5px;border-radius:4px;}
-  .tag-b{background:#8a6214;color:#ffe6a8;padding:1px 5px;border-radius:4px;}
-  .tag-d{background:#123456;color:#9bd4ff;padding:1px 5px;border-radius:4px;}
-  .mn-chars{display:flex;justify-content:center;gap:2px;flex-wrap:wrap;margin-top:3px;}
+  .mn-title{font-weight:800;font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mn-stats{display:flex;justify-content:center;gap:4px;margin-top:3px;font-size:10px;font-weight:800;}
+  .tag-z{background:#471a22;color:#ff9aa4;padding:1px 5px;border-radius:4px;}
+  .tag-b{background:#4a3714;color:#ffd27d;padding:1px 5px;border-radius:4px;}
+  .tag-d{background:#122f4d;color:#8fd3ff;padding:1px 5px;border-radius:4px;}
+  .mn-chars{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px;}
   .dot-c{
-    width:19px;height:19px;border-radius:50%;font-size:9px;font-weight:900;color:#fff;
-    display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.65);
+    width:32px;height:32px;border-radius:50%;font-size:10px;font-weight:900;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.85);
+    overflow:hidden;background:#1a2f4a;box-shadow:0 2px 6px rgba(0,0,0,0.55);
   }
+  .dot-c img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .mn-loc-img{
+    width:100%;height:56px;border-radius:7px;overflow:hidden;margin-bottom:4px;
+    border:1px solid rgba(110,168,207,0.4);background:#0a1320;display:flex;align-items:center;justify-content:center;font-size:22px;
+  }
+  .mn-loc-img img{width:100%;height:100%;object-fit:cover;}
 
   /* BOTTOM DOCK */
   .bottom-dock{
-    display:grid;grid-template-columns:28% 34% 38%;gap:7px;flex-shrink:0;min-height:165px;
+    display:grid;grid-template-columns:30% 32% 38%;gap:7px;flex-shrink:0;min-height:175px;
   }
   .dock-box{
     background:rgba(13,22,35,0.95);border:1px solid var(--border-steel);border-radius:11px;
     padding:7px 9px;display:flex;flex-direction:column;gap:6px;min-width:0;
   }
   .dock-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;color:var(--amber);}
-  .chars-list{display:flex;flex-direction:column;gap:5px;overflow-y:auto;max-height:132px;}
+  .chars-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;max-height:142px;}
   .char-card{
-    display:flex;gap:7px;align-items:flex-start;background:#0a1423;border:1px solid #28415e;
-    border-radius:8px;padding:5px;cursor:pointer;
+    display:flex;gap:10px;align-items:center;background:#0a1423;border:1px solid #28415e;
+    border-radius:10px;padding:6px 8px;cursor:pointer;
   }
-  .char-card.selected{border-color:var(--amber);background:rgba(245,176,65,0.09);}
+  .char-card.selected{border-color:var(--amber);background:rgba(245,176,65,0.11);}
   .char-card.dead{opacity:.42;filter:grayscale(1);}
   .char-av{
-    width:36px;height:36px;border-radius:7px;background:#1a2f4a;border:1px solid var(--border-frost);
+    width:58px;height:58px;border-radius:50%;background:#1a2f4a;border:2.5px solid var(--border-frost);
     overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ice);flex-shrink:0;
+    box-shadow:0 3px 10px rgba(0,0,0,0.5);
   }
-  .char-av img{width:100%;height:100%;object-fit:cover;}
-  .char-info{flex:1;min-width:0;}
-  .char-name{font-size:11.5px;font-weight:800;color:#fff;}
-  .char-meta{font-size:10px;color:var(--ice);}
-  .char-skill{font-size:9.5px;color:var(--text-dim);line-height:1.25;margin-top:2px;}
-  .wpn-badge{
-    display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:1px 6px;border-radius:4px;
-    background:#2d1f47;border:1px solid #8b6be0;color:#e6dcff;font-size:9.5px;font-weight:700;cursor:pointer;
-  }
-  .dice-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;}
+  .char-card.selected .char-av{border-color:var(--amber);box-shadow:0 0 12px rgba(245,176,65,0.45);}
+  .char-av img{width:100%;height:100%;object-fit:cover;object-position:top center;}
+  .char-meta{flex:1;min-width:0;font-size:11px;}
+  .char-name{font-weight:800;color:#fff;font-size:12px;}
+  .char-sub{color:var(--ice);font-size:10px;}
+  .char-skill{color:var(--text-dim);font-size:10px;margin-top:2px;}
+
+  .dice-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
   .die{
-    width:40px;height:40px;border-radius:8px;background:#f4ebd4;color:#111;border:2px solid #8fa4bd;
+    width:44px;height:44px;border-radius:8px;background:#f4ebd4;color:#111;border:2px solid #8fa4bd;
     font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;padding:0;position:relative;
   }
+  .die img{width:100%;height:100%;object-fit:cover;}
   .die.selected{border-color:var(--amber);box-shadow:0 0 0 3px rgba(245,176,65,0.45);}
   .die.used{opacity:.28;}
-  .act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1;}
-  .act-btn{
-    padding:6px 4px;border-radius:7px;font-size:11px;font-weight:800;
-    background:#172a44;border:1px solid #35547a;color:var(--text-dim);
-  }
-  .act-btn.ready{color:#fff;border-color:var(--ice);background:#1b3b63;}
-  .act-btn.move.ready{border-color:#58a6ff;background:#163e6e;}
-  .act-btn.atk.ready{border-color:#ff7b89;background:#591e27;}
-  .act-btn.end{background:linear-gradient(180deg,#3be084,#1f9e57);border-color:#82f5b3;color:#052111;}
-  .act-btn.active-mode{box-shadow:0 0 0 2px #fff,0 0 12px rgba(46,204,113,0.75);}
 
-  .hand-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin;}
+  .acts-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+  .abtn{
+    padding:7px 4px;border-radius:8px;font-size:11px;font-weight:800;
+    background:#172b45;border:1px solid #2e4e73;color:#d6e7fa;
+  }
+  .abtn.ready{background:#1b4f8a;border-color:#74c0ff;color:#fff;}
+  .abtn.atk{background:#8f2433;border-color:#ff7e8d;color:#fff;}
+  .abtn.bar{background:#8c5d11;border-color:#f5b041;color:#fff;}
+  .abtn.src{background:#166e53;border-color:#69f0c2;color:#fff;}
+  .end-btn{
+    width:100%;padding:7px;border-radius:8px;font-weight:900;font-size:12px;
+    background:linear-gradient(180deg,#2fbf8f,#1c8c67);color:#041e15;
+  }
+
+  .hand-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;}
   .card-item{
-    width:82px;flex-shrink:0;background:#0a1423;border:1px solid #2b4564;border-radius:7px;padding:4px;
-    display:flex;flex-direction:column;gap:3px;
+    width:86px;flex-shrink:0;background:#0a1423;border:1px solid #2b4666;border-radius:9px;
+    padding:4px;display:flex;flex-direction:column;gap:4px;
   }
   .card-art{
-    width:100%;aspect-ratio:3/4;border-radius:5px;background:#060c14;overflow:hidden;
+    width:100%;aspect-ratio:3/4;border-radius:6px;background:#070e18;overflow:hidden;
     display:flex;align-items:center;justify-content:center;font-size:24px;cursor:zoom-in;
   }
   .card-art img{width:100%;height:100%;object-fit:contain;}
   .card-name{font-size:9.5px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .card-btns{display:flex;gap:2px;}
-  .cbtn{flex:1;padding:3px 2px;border-radius:4px;font-size:9px;font-weight:800;background:#1b4e87;color:#fff;}
-  .cbtn.kh{background:#a16e17;color:#fff8e1;}
-  .cbtn.wpn{background:#5d389e;color:#f3eaff;}
+  .card-btns{display:flex;gap:3px;}
+  .cbtn{flex:1;padding:3px 2px;border-radius:5px;font-size:9px;font-weight:800;background:#1b4f8a;color:#fff;}
+  .cbtn.kh{background:#a67418;color:#fff7e0;}
+  .cbtn.wpn{background:#5d389e;}
+
+  .log-bar{
+    background:#091220;border:1px solid var(--border-steel);border-radius:8px;
+    padding:5px 10px;font-size:11.5px;color:var(--ice);
+  }
 
   /* MODALS */
   .overlay{
-    position:fixed;inset:0;z-index:80;background:rgba(3,7,14,0.82);
-    display:none;align-items:center;justify-content:center;padding:12px;
+    position:fixed;inset:0;z-index:50;background:rgba(4,8,15,0.82);
+    display:none;align-items:center;justify-content:center;padding:10px;
   }
   .overlay.show{display:flex;}
   .modal{
-    width:min(580px,100%);max-height:88vh;overflow-y:auto;
-    background:linear-gradient(180deg,#15263d,#0c1624);border:1.5px solid var(--border-frost);
-    border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);
+    width:min(620px,100%);max-height:90vh;overflow-y:auto;
+    background:#0e1b2e;border:1.5px solid var(--amber);border-radius:14px;padding:14px;
+    display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 48px rgba(0,0,0,0.7);
   }
-  .modal.wide{width:min(760px,100%);}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-steel);padding-bottom:7px;}
-  .modal-title{font-family:'Oswald',sans-serif;font-size:16px;font-weight:700;color:var(--amber);}
-  .close-btn{width:28px;height:28px;border-radius:7px;background:#1c314e;border:1px solid var(--border-steel);font-weight:800;}
-  .rev-step{display:flex;gap:9px;background:#0a1423;border:1px solid #2b4564;border-radius:9px;padding:7px 9px;}
-  .rev-step.ok{border-color:var(--emerald);background:#0c2119;}
-  .rev-step.bad{border-color:var(--crimson);background:#261218;}
-  .rev-num{width:24px;height:24px;border-radius:50%;background:var(--amber);color:#1a1203;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .modal.wide{width:min(820px,100%);}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-steel);padding-bottom:7px;}
+  .modal-title{font-weight:900;font-size:15px;color:var(--amber);}
+  .close-btn{width:30px;height:30px;border-radius:8px;background:#1b2f4d;border:1px solid var(--border-steel);font-weight:900;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .field label{display:block;font-size:11px;color:var(--ice);font-weight:700;margin-bottom:3px;}
+  .field input,.field select{width:100%;padding:7px 9px;border-radius:8px;background:#081220;border:1px solid var(--border-steel);color:#fff;}
+  .rev-step{display:flex;gap:10px;background:#0a1423;border:1px solid #294466;border-radius:9px;padding:8px;}
+  .rev-step.ok{border-color:#268a6a;background:#0c201b;}
+  .rev-step.bad{border-color:#a83c4c;background:#261218;}
+  .rev-num{width:26px;height:26px;border-radius:50%;background:var(--amber);color:#1a1203;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 
   .toast{
-    position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:100;
-    background:#13263d;border:1px solid var(--amber);color:#fff;padding:7px 14px;border-radius:999px;
-    font-size:12px;font-weight:700;display:none;box-shadow:var(--shadow);
+    position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:80;
+    background:#132642;border:1px solid var(--amber);color:#fff;padding:7px 14px;border-radius:999px;
+    font-weight:700;font-size:12px;display:none;
   }
   .toast.show{display:block;}
 
-  /* MOBILE RESPONSIVE */
-  @media(max-width:980px){
-    .lobby-wrap{height:auto;min-height:100vh;padding:8px;}
-    .lobby-top{flex-direction:column;align-items:stretch;gap:8px;}
-    .lobby-top > div{justify-content:space-between;width:100%;}
-    .lobby-3col{grid-template-columns:1fr;}
-    .game-wrap{height:auto;overflow:auto;}
-    .board-area{min-height:320px;max-height:none;}
+  @media(max-width:960px){
     .bottom-dock{grid-template-columns:1fr;}
+    .board-wrap{min-height:460px;}
+    .map-node{width:112px;padding:4px;}
+    .map-node.colony{width:144px;}
+    .mn-loc-img{height:40px;}
+    .form-grid{grid-template-columns:1fr;}
   }
 </style>
 </head>
 <body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">❄️ DEAD OF WINTER ONLINE (V3.0)</div>
+    <div class="stats">
+      <span class="pill amber" id="st-round">Vòng 1/4</span>
+      <span class="pill" id="st-pop">👥 Dân: 0</span>
+      <span class="pill ok" id="st-morale">❤️ Tinh thần: 5</span>
+      <span class="pill" id="st-food">🥫 Ăn: 3</span>
+      <span class="pill bad" id="st-trash">🗑️ Rác: 0/10</span>
+      <span class="pill amber" id="st-obj">🎯 Diệt: 0/8</span>
+      <span class="pill" id="st-cri">🔥 Khủng hoảng: 0/2</span>
+    </div>
+    <div class="top-btns">
+      <button type="button" class="tbtn" onclick="openDbModal(event)">📚 100 Nhân vật</button>
+      <button type="button" class="tbtn amber" onclick="openCrisisModal(event)">🔥 Góp Khủng hoảng</button>
+      <button type="button" class="tbtn" onclick="openLobbyModal(event)">🏠 Sảnh</button>
+    </div>
+  </header>
 
-<!-- ==================== SCREEN 1: COMPACT START MENU ==================== -->
-<section class="screen active" id="screen-home">
-  <div class="home-wrap">
-    <div class="home-header">
-      <div class="home-brand">
-        <h1>DEAD OF WINTER</h1>
-        <p>BẢN TÙY CHỈNH ONLINE (1 – 10 NGƯỜI CHƠI)</p>
+  <section class="players-bar" id="players-bar"></section>
+
+  <main class="board-wrap">
+    <svg class="roads-svg" id="roads-svg"></svg>
+    <div class="map-nodes" id="map-nodes"></div>
+  </main>
+
+  <section class="bottom-dock">
+    <!-- DICE & ACTIONS -->
+    <div class="dock-box">
+      <div class="dock-head">
+        <span>🎲 XÚC XẮC &amp; HÀNH ĐỘNG</span>
+        <span id="turn-txt" style="color:var(--ice);">Lượt: Bạn</span>
       </div>
-      <div class="home-top-actions">
-        <button type="button" class="btn" onclick="openDbModal(event)">👥 100 NV</button>
-        <button type="button" class="btn" onclick="openRulesModal(event)">📖 Luật chơi</button>
+      <div class="dice-row" id="dock-dice"></div>
+      <div class="acts-grid">
+        <button type="button" class="abtn" id="btn-move" onclick="toggleMoveMode(event)">🚶 Đi</button>
+        <button type="button" class="abtn" id="btn-atk" onclick="doAttack(event)">⚔️ Đánh</button>
+        <button type="button" class="abtn" id="btn-bar" onclick="doBarricade(event)">🪵 Rào</button>
+        <button type="button" class="abtn" id="btn-src" onclick="doSpecial(event)">🔍 Tìm</button>
       </div>
+      <button type="button" class="end-btn" id="btn-end" onclick="endTurn(event)">Xong lượt →</button>
     </div>
 
-    <div class="home-card">
-      <div class="field">
-        <label for="inp-player-name">Tên của bạn</label>
-        <input type="text" id="inp-player-name" value="Đức Minh" maxlength="18" placeholder="Nhập tên người chơi...">
-      </div>
-      <button type="button" class="btn btn-ember" style="width:100%;padding:12px;font-size:14.5px;" onclick="goToLobby(event)">🔥 TẠO PHÒNG</button>
-      <div class="home-divider">HOẶC VÀO PHÒNG BẰNG MÃ</div>
-      <div class="join-row">
-        <input type="text" id="inp-room-code" placeholder="NHẬP MÃ PHÒNG" maxlength="8">
-        <button type="button" class="btn btn-emerald" style="padding:9px 14px;" onclick="joinByCode(event)">NHẬP MÃ</button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== SCREEN 2: COMPACT 3-COLUMN LOBBY ==================== -->
-<section class="screen" id="screen-lobby">
-  <div class="lobby-wrap">
-    <div class="lobby-top">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-crimson" style="padding:5px 11px;font-size:11.5px;" onclick="askExit('lobby',event)">← Thoát</button>
-        <div style="display:flex;align-items:center;gap:6px;background:#0a1320;border:1px solid var(--border-steel);border-radius:999px;padding:4px 12px;">
-          <span style="font-size:11px;color:var(--text-dim);">Mã phòng</span>
-          <b style="font-family:'Oswald',sans-serif;font-size:15px;letter-spacing:1.5px;color:var(--amber);" id="lobby-room-code">DOW842</b>
-        </div>
-        <button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11px;" onclick="copyShareLink(event)">🔗 Sao chép link</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn" style="padding:5px 10px;font-size:11px;" onclick="openRulesModal(event)">📖 Luật</button>
-        <button type="button" class="btn btn-emerald" style="padding:6px 16px;font-size:12.5px;" onclick="startMatch(event)">▶ BẮT ĐẦU</button>
-      </div>
+    <!-- CHARACTERS -->
+    <div class="dock-box">
+      <div class="dock-head"><span>🧑 NHÂN VẬT CỦA BẠN</span></div>
+      <div class="chars-list" id="dock-chars"></div>
     </div>
 
-    <div class="lobby-3col">
-      <!-- COL 1: PLAYERS LIST -->
-      <div class="lob-card">
-        <div class="lob-card-head">
-          <span class="lob-card-title">👥 NGƯỜI CHƠI</span>
-          <span style="font-size:11px;color:var(--ice);font-weight:700;" id="lobby-subtitle">3/10 người</span>
-        </div>
-        <div class="lob-player-list" id="lobby-slots"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;">
-          <button type="button" class="btn btn-emerald" style="padding:7px;font-size:11.5px;" onclick="addBot(event)">+ Thêm máy</button>
-          <button type="button" class="btn btn-crimson" style="padding:7px;font-size:11.5px;" onclick="removeBot(event)">− Bớt máy</button>
-        </div>
-      </div>
-
-      <!-- COL 2: RULES & MODES -->
-      <div class="lob-card">
-        <div class="lob-card-head">
-          <span class="lob-card-title">⚙️ LUẬT BÀN</span>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--ice);margin-bottom:5px;">🎯 Chọn chế độ</div>
-          <div class="mode-grid" id="lob-modes">
-            <button type="button" class="mode-btn" data-mode="tutorial" onclick="selectGameMode('tutorial',event)">Tập sự (3v)</button>
-            <button type="button" class="mode-btn" data-mode="easy" onclick="selectGameMode('easy',event)">Dễ (4v)</button>
-            <button type="button" class="mode-btn active" data-mode="normal" onclick="selectGameMode('normal',event)">Trung Bình (6v)</button>
-            <button type="button" class="mode-btn" data-mode="hard" onclick="selectGameMode('hard',event)">Khó (8v)</button>
-          </div>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--ice);margin-bottom:5px;">🔧 Tùy chọn phòng</div>
-          <div style="display:flex;flex-direction:column;gap:5px;">
-            <label class="chk-pill compact checked"><input type="checkbox" id="lob-betrayer" checked onchange="syncLobbyOpts()"> Có Kẻ Phản Bội</label>
-            <label class="chk-pill compact"><input type="checkbox" id="lob-tutorial" onchange="syncLobbyOpts()"> Tập sự (2 Cổng, 2 Khu)</label>
-          </div>
-        </div>
-        <div id="lobby-scale-info" style="font-size:11px;color:var(--text-dim);background:#0a1320;border:1px solid #253b57;border-radius:8px;padding:8px;line-height:1.5;"></div>
-      </div>
-
-      <!-- COL 3: INVITE & CHAT -->
-      <div class="lob-card">
-        <div class="lob-card-head">
-          <span class="lob-card-title">📨 MỜI BẠN VÀO BÀN</span>
-        </div>
-        <div style="font-size:11px;color:var(--text-dim);">Gửi mã hoặc link — mở là vào thẳng phòng này.</div>
-        <div class="lob-code-box" id="lobby-code-big">DOW842</div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-ember" style="flex:1;padding:7px;font-size:11.5px;" onclick="copyShareLink(event)">📋 Sao chép link</button>
-          <button type="button" class="btn" style="padding:7px 10px;font-size:11.5px;" onclick="regenRoomCode(event)">↻</button>
-        </div>
-        <div class="lob-chat-box">
-          <div class="lob-chat-log" id="lobby-chat-log">
-            <div><b>Hệ thống:</b> Chỉnh luật bàn rồi bấm <b>▶ Bắt đầu</b>.</div>
-          </div>
-          <div class="chat-in">
-            <input type="text" id="chat-input" placeholder="Nhắn tin..." onkeydown="if(event.key==='Enter')sendLobbyChat(event)">
-            <button type="button" class="btn" style="padding:3px 9px;font-size:11px;" onclick="sendLobbyChat(event)">Gửi</button>
-          </div>
-        </div>
-      </div>
+    <!-- HAND -->
+    <div class="dock-box">
+      <div class="dock-head"><span>🃏 BÀI TRÊN TAY (<span id="hand-count">0</span>)</span><span style="color:var(--text-dim);font-weight:500;">Bấm ảnh để phóng to</span></div>
+      <div class="hand-list" id="dock-hand"></div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ==================== SCREEN 3: GAME BOARD ==================== -->
-<section class="screen" id="screen-game">
-  <div class="game-wrap">
-    <header class="game-topbar">
-      <div class="hud-pills">
-        <span class="hpill amber" id="hud-round">Vòng 1/6</span>
-        <span class="hpill good" id="hud-morale">❤️ 7/10</span>
-        <span class="hpill" id="hud-food">🥫 4</span>
-        <span class="hpill bad" id="hud-trash">🗑️ 0/10</span>
-        <span class="hpill" id="hud-turn">Lượt: Đức Minh</span>
-      </div>
-      <div class="hud-pills">
-        <button type="button" class="hpill amber click" id="hud-crisis" onclick="openCrisisModal(event)">🔥 Khủng hoảng (0)</button>
-        <button type="button" class="hpill click" id="hud-mission" onclick="openMissionModal(event)">🎯 Mục tiêu (0/10)</button>
-        <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openRulesModal(event)">📖 Hướng dẫn</button>
-        <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openDbModal(event)">📚 100 NV</button>
-        <button type="button" class="btn btn-crimson" style="padding:4px 9px;font-size:11px;" onclick="askExit('game',event)">🏠</button>
-      </div>
-    </header>
-
-    <div class="players-strip" id="game-players-strip"></div>
-
-    <div class="board-area" id="board-area">
-      <svg class="board-roads" id="board-roads"></svg>
-      <div id="map-nodes"></div>
-    </div>
-
-    <div class="bottom-dock">
-      <!-- CHARS -->
-      <div class="dock-box">
-        <div class="dock-head">
-          <span id="dock-my-name">NHÂN VẬT</span>
-          <span id="dock-my-role" style="color:var(--ice);">🛡️ Phe Dân</span>
-        </div>
-        <div class="chars-list" id="dock-chars"></div>
-      </div>
-
-      <!-- DICE & ACTIONS -->
-      <div class="dock-box">
-        <div class="dock-head">
-          <span>XÚC XẮC &amp; HÀNH ĐỘNG</span>
-          <span id="dock-die-hint" style="color:var(--text-dim);font-weight:600;">Chọn xúc xắc</span>
-        </div>
-        <div class="dice-row" id="dock-dice"></div>
-        <div class="act-grid">
-          <button type="button" class="act-btn move" id="btn-move" onclick="toggleMoveMode(event)">🚶 Đi</button>
-          <button type="button" class="act-btn atk" id="btn-atk" onclick="doAttack(event)">⚔️ Đánh</button>
-          <button type="button" class="act-btn" id="btn-src" onclick="doSearch(event)">🔍 Tìm</button>
-          <button type="button" class="act-btn" id="btn-bar" onclick="doBarricade(event)">🪵 Rào</button>
-          <button type="button" class="act-btn" id="btn-clean" onclick="doClean(event)">🧹 Rác</button>
-          <button type="button" class="act-btn" id="btn-vote" onclick="openVoteModal(event)">⚖️ Trục</button>
-        </div>
-        <button type="button" class="act-btn end" style="width:100%;padding:7px;" id="btn-end-turn" onclick="endTurn(event)">Xong lượt →</button>
-      </div>
-
-      <!-- HAND CARDS -->
-      <div class="dock-box">
-        <div class="dock-head">
-          <span>🃏 BÀI TRÊN TAY (<span id="hand-count">0</span>)</span>
-          <span style="color:var(--text-dim);font-weight:600;">Bấm ảnh phóng to</span>
-        </div>
-        <div class="hand-row" id="dock-hand"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== MODALS ==================== -->
-<div class="overlay" id="modal-rules">
-  <div class="modal wide">
-    <div class="modal-head">
-      <span class="modal-title">📖 HƯỚNG DẪN &amp; LUẬT CHƠI</span>
-      <button type="button" class="close-btn" onclick="closeModal('modal-rules',event)">✕</button>
-    </div>
-    <div style="font-size:12.5px;color:var(--text-dim);display:flex;flex-direction:column;gap:8px;">
-      <div><b style="color:var(--amber);">1. Chọn xúc xắc &amp; hành động:</b> Bấm chọn 1 viên xúc xắc trắng ngà, sau đó bấm nút hành động sáng lên (<b>Đánh</b>, <b>Tìm</b>, <b>Rào</b>, <b>Rác</b>). Bấm <b>Đi</b> để làm sáng viền xanh các khu hợp lệ trên bản đồ.</div>
-      <div><b style="color:var(--amber);">2. Khủng hoảng:</b> Chỉ được đóng góp úp trong lượt của bạn — bài sẽ lật và tổng kết cuối vòng ở Bảng 7 xét duyệt.</div>
-      <div><b style="color:var(--amber);">3. Trục xuất:</b> Người chơi đang trong lượt có thể mở bỏ phiếu trục xuất. Người bị trục xuất vẫn chơi tiếp ở các khu ngoài.</div>
-      <div><b style="color:var(--amber);">4. Bảng 7 xét duyệt cuối vòng:</b> (1) Trả Lương thực → (2) Bãi rác → (3) Giải quyết Khủng hoảng → (4) Thêm Zombie → (5) Kiểm tra Mục tiêu chính → (6) Giảm Vòng → (7) Chuyển lượt &amp; xoay Xúc xắc mới.</div>
-    </div>
-  </div>
+  <div class="log-bar" id="log-bar">Sẵn sàng! Hãy bấm Bắt đầu ván mới ở Sảnh chờ.</div>
 </div>
 
-<div class="overlay" id="modal-mission">
+<!-- LOBBY MODAL -->
+<div class="overlay show" id="modal-lobby">
   <div class="modal">
     <div class="modal-head">
-      <span class="modal-title">🎯 MỤC TIÊU CHÍNH</span>
-      <button type="button" class="close-btn" onclick="closeModal('modal-mission',event)">✕</button>
+      <span class="modal-title">❄️ DEAD OF WINTER ONLINE — SẢNH CHỜ</span>
     </div>
-    <div id="mission-body" style="font-size:13px;color:var(--text-dim);display:flex;flex-direction:column;gap:6px;"></div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Tên của bạn</label>
+        <input id="in-name" type="text" value="Người chơi" maxlength="18" />
+      </div>
+      <div class="field">
+        <label>Số người chơi (cùng Bot)</label>
+        <select id="in-players">
+          <option value="3" selected>3 người (Bạn + 2 Bot)</option>
+          <option value="4">4 người (Bạn + 3 Bot)</option>
+          <option value="5">5 người (Bạn + 4 Bot)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Số vòng chơi</label>
+        <select id="in-rounds">
+          <option value="3">3 vòng (Nhanh)</option>
+          <option value="4" selected>4 vòng (Chuẩn)</option>
+          <option value="5">5 vòng (Dài)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Số khu ngoài</label>
+        <select id="in-locs">
+          <option value="4">4 khu (Nhỏ gọn)</option>
+          <option value="6" selected>6 khu (Chuẩn)</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="end-btn" style="padding:11px;" onclick="startGame(event)">⚔️ BẮT ĐẦU VÁN CHƠI</button>
   </div>
 </div>
 
-<div class="overlay" id="modal-db">
-  <div class="modal wide">
-    <div class="modal-head">
-      <span class="modal-title">📚 TRA CỨU 100 NHÂN VẬT</span>
-      <button type="button" class="close-btn" onclick="closeModal('modal-db',event)">✕</button>
-    </div>
-    <input type="text" id="db-search" placeholder="Tìm tên, nghề nghiệp hoặc kỹ năng..." oninput="renderDb()" style="padding:8px 10px;border-radius:8px;background:#09121e;border:1px solid var(--border-steel);color:#fff;outline:none;">
-    <div id="db-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:55vh;overflow-y:auto;"></div>
-  </div>
-</div>
-
+<!-- CRISIS MODAL -->
 <div class="overlay" id="modal-crisis">
   <div class="modal">
     <div class="modal-head">
@@ -562,16 +341,7 @@
   </div>
 </div>
 
-<div class="overlay" id="modal-vote">
-  <div class="modal">
-    <div class="modal-head">
-      <span class="modal-title">⚖️ BỎ PHIẾU TRỤC XUẤT</span>
-      <button type="button" class="close-btn" onclick="closeModal('modal-vote',event)">✕</button>
-    </div>
-    <div id="vote-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-  </div>
-</div>
-
+<!-- EQUIP MODAL -->
 <div class="overlay" id="modal-equip">
   <div class="modal">
     <div class="modal-head">
@@ -582,350 +352,178 @@
   </div>
 </div>
 
+<!-- REVIEW 7 STEPS MODAL -->
+<div class="overlay" id="modal-review">
+  <div class="modal wide">
+    <div class="modal-head">
+      <span class="modal-title" id="rev-title">📋 TỔNG KẾT 7 BƯỚC CUỐI VÒNG</span>
+    </div>
+    <div id="rev-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <button type="button" class="end-btn" id="btn-rev-next" onclick="confirmNextRound(event)">Sang vòng mới →</button>
+  </div>
+</div>
+
+<!-- CARD ZOOM MODAL -->
 <div class="overlay" id="modal-zoom" onclick="closeModal('modal-zoom',event)">
   <div class="modal" style="max-width:340px;text-align:center;" onclick="event.stopPropagation()">
     <div class="modal-head">
       <span class="modal-title" id="zoom-title">Lá bài</span>
       <button type="button" class="close-btn" onclick="closeModal('modal-zoom',event)">✕</button>
     </div>
-    <div id="zoom-img" style="width:100%;aspect-ratio:3/4;background:#070d16;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden;"></div>
+    <div id="zoom-img" style="width:100%;aspect-ratio:3/4;border-radius:10px;background:#070d16;display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden;"></div>
     <div id="zoom-desc" style="font-size:12.5px;color:var(--text-dim);"></div>
   </div>
 </div>
 
-<div class="overlay" id="modal-review">
+<!-- 100 CHARACTERS DB MODAL -->
+<div class="overlay" id="modal-db">
   <div class="modal wide">
     <div class="modal-head">
-      <span class="modal-title" id="review-title">📋 BẢNG 7 XÉT DUYỆT CUỐI VÒNG</span>
+      <span class="modal-title">📚 CƠ SỞ DỮ LIỆU 100 NHÂN VẬT</span>
+      <button type="button" class="close-btn" onclick="closeModal('modal-db',event)">✕</button>
     </div>
-    <div id="review-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-    <div style="display:flex;justify-content:flex-end;">
-      <button type="button" class="btn btn-emerald" id="btn-review-next" onclick="confirmNextRound(event)">Sang vòng mới →</button>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="modal-exit">
-  <div class="modal" style="max-width:360px;text-align:center;">
-    <div class="modal-head">
-      <span class="modal-title">⚠️ XÁC NHẬN THOÁT</span>
-      <button type="button" class="close-btn" onclick="closeModal('modal-exit',event)">✕</button>
-    </div>
-    <div style="font-size:13px;color:var(--text-dim);" id="exit-msg">Bạn có chắc muốn thoát ra màn hình chính không?</div>
-    <div style="display:flex;gap:8px;justify-content:center;">
-      <button type="button" class="btn" onclick="closeModal('modal-exit',event)">Ở lại</button>
-      <button type="button" class="btn btn-crimson" onclick="confirmExit(event)">Thoát</button>
-    </div>
+    <input id="db-search" type="text" placeholder="Tìm theo tên hoặc kỹ năng..." oninput="renderDb()" style="padding:7px 10px;border-radius:8px;background:#081220;border:1px solid var(--border-steel);color:#fff;" />
+    <div id="db-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:7px;max-height:58vh;overflow-y:auto;"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-// ==================== HELPERS ====================
-function imgFB(cands, alt, fb){
-  if(!cands||!cands.length) return fb;
-  return `<img src="${cands[0]}" data-fb="${cands.slice(1).join('|')}" alt="${alt}" onerror="onImgErr(this)">`;
+// ========== SAFE IMAGE FALLBACK ==========
+function imgFB(paths, alt, fallbackHtml){
+  const list=(paths||[]).filter(Boolean);
+  if(!list.length) return fallbackHtml;
+  const first=list[0], rest=list.slice(1).join('|');
+  return `<img src="${first}" data-fb="${rest}" alt="${alt||''}" onerror="onImgErr(this)" />`;
 }
 function onImgErr(el){
-  const r=(el.getAttribute('data-fb')||'').split('|').filter(Boolean);
-  if(r.length){el.src=r[0];el.setAttribute('data-fb',r.slice(1).join('|'));}
-  else{el.onerror=null;const s=document.createElement('span');s.textContent=el.alt||'❄️';el.replaceWith(s);}
+  const rest=(el.getAttribute('data-fb')||'').split('|').filter(Boolean);
+  if(rest.length){el.src=rest[0];el.setAttribute('data-fb',rest.slice(1).join('|'));}
+  else{const s=document.createElement('span');s.textContent=el.alt||'❄️';el.replaceWith(s);}
 }
-function showToast(msg){
-  const el=document.getElementById('toast');if(!el)return;
-  el.textContent=msg;el.classList.add('show');
-  clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove('show'),2300);
+function charImgPaths(id){
+  const fn=`${String(id).padStart(3,'0')}_character${id}.png`;
+  return [`assets/character/${fn}`,`character/${fn}`];
 }
-function closeModal(id,ev){if(ev){ev.preventDefault();ev.stopPropagation();}const el=document.getElementById(id);if(el)el.classList.remove('show');}
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
-function rand(n){return Math.floor(Math.random()*n);}
-function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function cardImgPaths(key){return [`assets/cards/${key}.png`,`cards/${key}.png`];}
+function locImgPaths(id){return [`assets/locations/${id}.png`,`locations/${id}.png`];}
+function diceImgPaths(val){return [`assets/dice/dice_${val}.png`,`dice/dice_${val}.png`];}
 
-// ==================== DATA ====================
-const SKILLS = [
-  ['Chỉ huy trưởng','+1 điểm cho 1 xúc xắc đồng đội cùng địa điểm (1 lần/vòng).'],
-  ['Đặc nhiệm','Tấn công zombie đầu lượt luôn hiệu quả.'],
-  ['Thiếu tá','Dựng Rào chắn đặt 2 token thay vì 1.'],
-  ['Bác sĩ trưởng','Dùng xúc xắc bất kỳ chữa 1 Vết thương cùng địa điểm.'],
-  ['Kỹ sư trưởng','Dựng Rào chắn chỉ tốn xúc xắc bất kỳ.'],
-  ['Thủ kho','Tìm thấy Lương thực nhận thêm +1 token Ăn.'],
-  ['VĐV bóng chày','Dùng Gậy bóng chày diệt 2 zombie bằng 1 xúc xắc.'],
-  ['Thủ thư','Tìm kiếm tại Thư viện chỉ tốn xúc xắc 1+.'],
-  ['Thợ vườn','Dọn rác tại Thuộc địa được tối đa 5 lá.'],
-  ['Ca sĩ','Mỗi vòng chặn 1 lần trừ Tinh thần do Bãi rác.']
-];
-const HO=['Đức','Hải','Hoàng','Lan','Tiến','Kim','Hùng','Diệu','Ba','Mỹ'];
-const TEN=['Minh','Đăng','Long','Anh','Dũng','Ngân','Tùng','Nhi','Thảo','Tâm'];
-const CHAR_POOL = [];
-for(let i=0;i<100;i++){
-  const name = `${HO[i%10]} ${TEN[Math.floor(i/10)%10]}`;
-  const sk = SKILLS[i%SKILLS.length];
-  const pad = String(i+1).padStart(3,'0');
-  CHAR_POOL.push({
-    id:i+1, name, role:sk[0], skill:sk[1], influence:100-i,
-    atk:2+(i%3), src:2+(i%3),
-    img:[`assets/character/${pad}_character${i+1}.png`,`character/${pad}_character${i+1}.png`]
-  });
-}
-
-const BOT_NAMES=['Hải Đăng','Hoàng Long','Lan Anh','Tiến Dũng','Kim Ngân','Hùng Dũng','Diệu Nhi','Ba Dũng','Mỹ Tâm'];
-const PLAYER_COLORS=['#38bdf8','#f472b6','#a78bfa','#34d399','#fbbf24','#fb7185','#2dd4bf','#fb923c','#818cf8','#e879f9'];
-
+// ========== DATA ==========
 const CARD_TEMPLATES=[
   {key:'food',name:'Lương thực (+1)',type:'Lương thực',icon:'🥫',desc:'Cộng +1 Lương thực cho kho Thuộc địa.'},
+  {key:'food2',name:'Đồ hộp khô (+1)',type:'Lương thực',icon:'🥫',desc:'Cộng +1 Lương thực cho kho Thuộc địa.'},
+  {key:'food3',name:'Gạo dự trữ (+2)',type:'Lương thực',icon:'🍚',desc:'Cộng +2 Lương thực cho kho Thuộc địa.'},
   {key:'med',name:'Thuốc y tế',type:'Thuốc',icon:'💊',desc:'Chữa 1 vết thương cho nhân vật sống.'},
   {key:'fuel',name:'Nhiên liệu',type:'Nhiên liệu',icon:'⛽',desc:'Hỗ trợ di chuyển an toàn & góp Khủng hoảng.'},
+  {key:'tool',name:'Công cụ',type:'Công cụ',icon:'🔧',desc:'Dùng để sửa chữa & góp Khủng hoảng.'},
   {key:'outsider',name:'Cư dân mới (+1)',type:'Công cụ',icon:'👥',desc:'Thêm +1 nhân vật mới vào Thuộc địa.'},
   {key:'baseballbat',name:'Gậy bóng chày',type:'Vũ khí',icon:'🏏',desc:'Trang bị: Diệt Zombie cận chiến không gây ồn.',isWeapon:true,bonus:1},
+  {key:'chainsaw',name:'Cưa máy',type:'Vũ khí',icon:'🪚',desc:'Trang bị: Tiêu diệt nhanh nhiều Zombie.',isWeapon:true,bonus:2},
   {key:'gun',name:'Súng ngắn',type:'Vũ khí',icon:'🔫',desc:'Trang bị: +1 sát thương khi Đánh.',isWeapon:true,bonus:1},
   {key:'katana',name:'Kiếm Katana',type:'Vũ khí',icon:'⚔️',desc:'Trang bị: Chém Zombie cực êm.',isWeapon:true,bonus:2},
+  {key:'knife',name:'Dao găm',type:'Vũ khí',icon:'🔪',desc:'Trang bị: Cận chiến tiết kiệm đạn.',isWeapon:true,bonus:1},
+  {key:'machinegun',name:'Súng máy',type:'Vũ khí',icon:'🔫',desc:'Trang bị: Hỏa lực cực mạnh.',isWeapon:true,bonus:3},
+  {key:'mp4',name:'Tiểu liên MP4',type:'Vũ khí',icon:'🔫',desc:'Trang bị: Tiêu diệt 2 Zombie.',isWeapon:true,bonus:2},
   {key:'shotgun',name:'Shotgun',type:'Vũ khí',icon:'💥',desc:'Trang bị: Tiêu diệt tối đa 2 Zombie.',isWeapon:true,bonus:2}
 ];
 
 const LOC_DEFS=[
   {id:'police',name:'Đồn cảnh sát',icon:'🚓',focus:'Vũ khí'},
-  {id:'grocery',name:'Cửa hàng',icon:'🛒',focus:'Lương thực'},
-  {id:'school',name:'Trường học',icon:'🏫',focus:'Công cụ'},
   {id:'library',name:'Thư viện',icon:'📚',focus:'Công cụ'},
   {id:'hospital',name:'Bệnh viện',icon:'🏥',focus:'Thuốc'},
   {id:'gas',name:'Trạm xăng',icon:'⛽',focus:'Nhiên liệu'},
-  {id:'workshop',name:'Xưởng cơ khí',icon:'🔧',focus:'Công cụ'},
-  {id:'docks',name:'Kho cảng',icon:'⚓',focus:'Lương thực'},
-  {id:'power',name:'Trạm phát điện',icon:'⚡',focus:'Nhiên liệu'},
-  {id:'ranger',name:'Trại kiểm lâm',icon:'⛺',focus:'Thuốc'}
+  {id:'grocery',name:'Cửa hàng',icon:'🛒',focus:'Lương thực'},
+  {id:'school',name:'Trường học',icon:'🏫',focus:'Công cụ'}
 ];
 
-const CRISIS_POOL=[
-  {need:'Lương thực',label:'BÃO TUYẾT ĐẦU MÙA'},
-  {need:'Thuốc',label:'DỊCH CÚM BÙNG PHÁT'},
-  {need:'Nhiên liệu',label:'MÁY SƯỞI NGỪNG HOẠT ĐỘNG'},
-  {need:'Công cụ',label:'CỔNG TRẠI XUỐNG CẤP'}
-];
-
-const GAME_MODES={
-  tutorial:{name:'Tập sự',rounds:3,morale:8,goal:4,mission:'Làm quen cơ chế (diệt 4 Zombie)',allowBetrayer:false,allowExile:false,isTut:true},
-  easy:{name:'Dễ',rounds:4,morale:8,goal:6,mission:'Bảo vệ trại qua 4 vòng & diệt 6 Zombie',allowBetrayer:false,allowExile:true,isTut:false},
-  normal:{name:'Trung Bình',rounds:6,morale:7,goal:10,mission:'Sinh tồn mùa đông & tiêu diệt 10 Zombie',allowBetrayer:true,allowExile:true,isTut:false},
-  hard:{name:'Khó',rounds:8,morale:6,goal:14,mission:'Đại chiến mùa đông khắc nghiệt (14 Zombie)',allowBetrayer:true,allowExile:true,isTut:false}
-};
-
-function getScaling(n,isTut){
-  if(isTut) return {gates:2,locs:2,betrayers:'0',exileMax:0};
-  if(n<=1) return {gates:6,locs:6,betrayers:'0',exileMax:0};
-  if(n<=4) return {gates:6,locs:6,betrayers:'0–1',exileMax:2};
-  if(n===5) return {gates:8,locs:7,betrayers:'1–2',exileMax:2};
-  if(n===6) return {gates:8,locs:8,betrayers:'1–2',exileMax:3};
-  if(n<=8) return {gates:10,locs:9,betrayers:'2',exileMax:3};
-  return {gates:12,locs:10,betrayers:'2–3',exileMax:3};
-}
-
-// ==================== STATE ====================
-let currentRoomCode='DOW842';
-let selectedMode='normal';
-let lobbySlots=[];
-let G=null;
-let pendingEquipUid=null;
-let exitTarget='home';
-let uidSeq=1;
-
-function makeCard(tpl){return {...tpl,uid:'c'+(uidSeq++)};}
-function buildDeck(){
-  const d=[];
-  for(let i=0;i<24;i++) d.push(makeCard(CARD_TEMPLATES[rand(CARD_TEMPLATES.length)]));
-  return shuffle(d);
-}
-
-// ==================== HOME & LOBBY ====================
-function goToLobby(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const name=(document.getElementById('inp-player-name').value||'Đức Minh').trim();
-  const pool=shuffle(CHAR_POOL);
-  lobbySlots=[];
-  for(let i=0;i<10;i++){
-    if(i===0) lobbySlots.push({active:true,isMe:true,name,char:pool[0]});
-    else if(i<3) lobbySlots.push({active:true,isMe:false,name:BOT_NAMES[i-1],char:pool[i]});
-    else lobbySlots.push({active:false,isMe:false,name:'Trống',char:null});
-  }
-  document.getElementById('lobby-room-code').textContent=currentRoomCode;
-  showScreen('screen-lobby');
-  renderLobby();
-}
-function joinByCode(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const code=(document.getElementById('inp-room-code').value||'').trim().toUpperCase();
-  if(!code){showToast('Vui lòng nhập mã phòng!');return;}
-  currentRoomCode=code;
-  goToLobby(ev);
-  showToast(`Đã vào phòng ${code}!`);
-}
-function regenRoomCode(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s='';for(let i=0;i<6;i++) s+=chars[rand(chars.length)];
-  currentRoomCode=s;
-  document.getElementById('lobby-room-code').textContent=s;
-  document.getElementById('lobby-code-big').textContent=s;
-  showToast(`Đã đổi mã phòng: ${s}`);
-}
-function copyShareLink(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const link=`${location.href.split('?')[0]}?room=${currentRoomCode}`;
-  const ta=document.createElement('textarea');ta.value=link;document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');showToast(`Đã sao chép link phòng ${currentRoomCode}!`);}catch(e){showToast(`Mã phòng: ${currentRoomCode}`);}
-  document.body.removeChild(ta);
-}
-function selectGameMode(mode,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  selectedMode=mode;
-  document.querySelectorAll('#lob-modes .mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
-  const m=GAME_MODES[mode];
-  document.getElementById('lob-betrayer').checked=m.allowBetrayer;
-  document.getElementById('lob-tutorial').checked=m.isTut;
-  syncLobbyOpts();
-}
-function syncLobbyOpts(){
-  document.querySelectorAll('.chk-pill.compact').forEach(lbl=>{
-    const inp=lbl.querySelector('input');
-    if(inp) lbl.classList.toggle('checked',inp.checked);
+const ROLES=['Thủ lĩnh','Thợ săn','Y sĩ','Trinh sát','Thợ rèn','Đầu bếp','Vệ sĩ','Vệ sinh','Kỹ sư','Chiến binh'];
+const HO=['Nguyễn','Trần','Lê','Phạm','Hoàng','Huỳnh','Phan','Vũ','Võ','Đặng'];
+const TEN=['An','Bình','Cường','Dũng','Hà','Hùng','Kiên','Lan','Linh','Mai'];
+const CHAR_DB=[];
+for(let i=0;i<100;i++){
+  const id=i+1;
+  const role=ROLES[i%ROLES.length];
+  CHAR_DB.push({
+    id,name:`${HO[i%10]} ${TEN[Math.floor(i/10)%10]}`,
+    role,influence:10+(i*3)%90,atk:3+(i%3),src:2+(i%3),
+    skill:`Chuyên gia ${role.toLowerCase()}`,img:charImgPaths(id)
   });
-  renderLobby();
 }
-function addBot(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const idx=lobbySlots.findIndex(s=>!s.active);
-  if(idx<0){showToast('Phòng đã đủ tối đa 10 người!');return;}
-  const usedIds=new Set(lobbySlots.filter(s=>s.active&&s.char).map(s=>s.char.id));
-  const avail=CHAR_POOL.find(c=>!usedIds.has(c.id))||CHAR_POOL[idx];
-  lobbySlots[idx]={active:true,isMe:false,name:BOT_NAMES[(idx-1)%BOT_NAMES.length],char:avail};
-  renderLobby();
-}
-function removeBot(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  for(let i=lobbySlots.length-1;i>0;i--){
-    if(lobbySlots[i].active){lobbySlots[i]={active:false,isMe:false,name:'Trống',char:null};renderLobby();return;}
-  }
-  showToast('Không còn Bot để bớt!');
-}
-function removeSpecificBot(idx,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(idx<=0||!lobbySlots[idx]||!lobbySlots[idx].active)return;
-  lobbySlots[idx]={active:false,isMe:false,name:'Trống',char:null};
-  renderLobby();
-}
-function sendLobbyChat(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const inp=document.getElementById('chat-input');
-  const txt=(inp.value||'').trim();if(!txt)return;
-  const log=document.getElementById('lobby-chat-log');
-  const div=document.createElement('div');
-  div.innerHTML=`<b>${lobbySlots[0]?.name||'Bạn'}:</b> ${txt}`;
-  log.appendChild(div);log.scrollTop=log.scrollHeight;inp.value='';
-}
-function renderLobby(){
-  const count=lobbySlots.filter(s=>s.active).length;
-  const m=GAME_MODES[selectedMode]||GAME_MODES.normal;
-  const isTut=document.getElementById('lob-tutorial').checked||m.isTut;
-  const allowBet=document.getElementById('lob-betrayer').checked;
-  const sc=getScaling(count,isTut);
-  const codeBig=document.getElementById('lobby-code-big');
-  if(codeBig) codeBig.textContent=currentRoomCode;
-  document.getElementById('lobby-subtitle').textContent=`${count}/10 người`;
-  document.getElementById('lobby-scale-info').innerHTML=
-    `<div><b style="color:var(--amber);">Nhiệm vụ:</b> ${m.mission}</div>`+
-    `<div>Số vòng: <b>${m.rounds} vòng</b> • Tinh thần: <b>${m.morale}/10</b></div>`+
-    `<div>Quy mô: <b>${sc.gates} cổng</b> • <b>${sc.locs} khu ngoài</b></div>`+
-    `<div>Kẻ phản bội: <b>${allowBet?sc.betrayers:'Không'}</b> • Trục xuất: <b>${m.allowExile?(sc.exileMax||'Không'):'Không'}</b></div>`;
+const PLAYER_COLORS=['#38bdf8','#f472b6','#a78bfa','#34d399','#fbbf24'];
+const BOT_NAMES=['Mochi','Bơ','Pudding','Kẹo'];
+const CRISIS_POOL=[
+  {need:'Lương thực',count:2},{need:'Thuốc',count:2},{need:'Nhiên liệu',count:2},{need:'Công cụ',count:2}
+];
 
-  document.getElementById('lobby-slots').innerHTML=lobbySlots.map((s,i)=>{
-    if(!s.active) return '';
-    return `<div class="lob-p-item ${s.isMe?'me':''}">
-      <div class="lob-p-av">${imgFB(s.char.img,s.name.slice(0,2),`<span>${s.name.slice(0,2)}</span>`)}</div>
+let G=null, uidSeq=1, pendingEquipUid=null;
+const rand=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const makeCard=t=>({...t,uid:'c'+(uidSeq++)});
+function showToast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove('show'),2400);}
+function closeModal(id,ev){if(ev){ev.preventDefault();ev.stopPropagation();}document.getElementById(id).classList.remove('show');}
+function getMe(){return G.players[0];}
+function isMyTurn(){return G&&!G.gameOver&&G.turnIdx===0;}
+function getSelChar(){const me=getMe();let c=me.chars[G.selCharIdx];if(!c||!c.alive){G.selCharIdx=Math.max(0,me.chars.findIndex(x=>x.alive));c=me.chars[G.selCharIdx];}return c;}
+function getLocName(id){if(id==='colony')return 'Thuộc địa';return (G.locations.find(l=>l.id===id)||{}).name||id;}
+
+function startGame(ev){
+  if(ev){ev.preventDefault();ev.stopPropagation();}
+  const name=(document.getElementById('in-name').value||'Người chơi').trim();
+  const pCount=parseInt(document.getElementById('in-players').value,10);
+  const maxRounds=parseInt(document.getElementById('in-rounds').value,10);
+  const locCount=parseInt(document.getElementById('in-locs').value,10);
+  const pool=shuffle(CHAR_DB);let cur=0;
+  const takeChar=()=>({...pool[cur++%pool.length],loc:'colony',wounds:0,alive:true,moved:false,weapon:null});
+  const locations=LOC_DEFS.slice(0,locCount).map(l=>({...l,zombies:1,barricades:0,deck:shuffle(Array.from({length:24},()=>makeCard(CARD_TEMPLATES[rand(CARD_TEMPLATES.length)])))}));
+  const players=[];
+  for(let i=0;i<pCount;i++){
+    const hand=['food','med','fuel','gun'].map(k=>makeCard(CARD_TEMPLATES.find(c=>c.key===k)));
+    players.push({id:'p'+i,name:i===0?name:BOT_NAMES[(i-1)%BOT_NAMES.length],isBot:i>0,color:PLAYER_COLORS[i%PLAYER_COLORS.length],chars:[takeChar(),takeChar()],hand,dice:[]});
+  }
+  const cri=CRISIS_POOL[rand(CRISIS_POOL.length)];
+  G={round:1,maxRounds,morale:5,food:4,trash:0,gates:3,colonyZ:1,colonyB:1,objDone:0,objGoal:8,locations,players,turnIdx:0,selCharIdx:0,selDieIdx:-1,moveMode:false,crisis:{...cri,pool:[]},log:'Ván chơi bắt đầu! Hãy chọn xúc xắc và hành động.',gameOver:false,pool,cur};
+  players.forEach(rollDice);
+  closeModal('modal-lobby');
+  render();
+}
+function rollDice(p){const n=Math.max(1,p.chars.filter(c=>c.alive).length+1);p.dice=Array.from({length:n},()=>({val:1+rand(6),used:false}));}
+
+function render(){
+  if(!G) return;
+  const me=getMe(), myTurn=isMyTurn(), selChar=getSelChar();
+  const pop=G.players.reduce((s,p)=>s+p.chars.filter(c=>c.alive).length,0);
+  document.getElementById('st-round').textContent=`Vòng ${G.round}/${G.maxRounds}`;
+  document.getElementById('st-pop').textContent=`👥 Dân: ${pop}`;
+  document.getElementById('st-morale').textContent=`❤️ Tinh thần: ${G.morale}`;
+  document.getElementById('st-food').textContent=`🥫 Ăn: ${G.food}`;
+  document.getElementById('st-trash').textContent=`🗑️ Rác: ${G.trash}/10`;
+  document.getElementById('st-obj').textContent=`🎯 Diệt: ${G.objDone}/${G.objGoal}`;
+  document.getElementById('st-cri').textContent=`🔥 Khủng hoảng: ${G.crisis.pool.length}/${G.crisis.count} (${G.crisis.need})`;
+
+  // Players bar
+  document.getElementById('players-bar').innerHTML=G.players.map((p,i)=>{
+    const lead=p.chars.find(c=>c.alive)||p.chars[0];
+    return `<div class="lob-p ${i===G.turnIdx?'active':''}">
+      <div class="lob-p-av" style="border-color:${p.color};">${lead?imgFB(lead.img,p.name[0],p.name[0]):p.name[0]}</div>
       <div class="lob-p-info">
-        <div class="lob-p-name">${s.name} ${s.isMe?'<span style="color:var(--amber);font-size:10px;">• chủ phòng</span>':''}</div>
-        <div class="lob-p-sub">IF:${s.char.influence} • ${s.char.role}</div>
+        <div class="lob-p-name">${p.name} ${i===0?'(Bạn)':''}</div>
+        <div class="lob-p-meta">👥 ${p.chars.filter(c=>c.alive).length} • 🃏 ${p.hand.length}</div>
       </div>
-      ${s.isMe?'':`<button type="button" class="lob-p-del" title="Bớt Bot này" onclick="removeSpecificBot(${i},event)">×</button>`}
     </div>`;
   }).join('');
-}
 
-// ==================== MATCH & BOARD ====================
-function startMatch(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const activeSlots=lobbySlots.filter(s=>s.active);
-  const m=GAME_MODES[selectedMode]||GAME_MODES.normal;
-  const isTut=document.getElementById('lob-tutorial').checked||m.isTut;
-  const sc=getScaling(activeSlots.length,isTut);
-  const pool=shuffle(CHAR_POOL);let cur=0;
-  const take=()=>({...pool[cur++%pool.length],loc:'colony',wounds:0,alive:true,moved:false,weapon:null});
-
-  const players=activeSlots.map((s,i)=>({
-    id:'p'+i,name:s.name,isBot:!s.isMe,color:PLAYER_COLORS[i%PLAYER_COLORS.length],
-    role:'Phe Dân',exiled:false,
-    chars:[{...s.char,loc:'colony',wounds:0,alive:true,moved:false,weapon:null},take()],
-    hand:[makeCard(CARD_TEMPLATES[0]),makeCard(CARD_TEMPLATES[1]),makeCard(CARD_TEMPLATES[2]),makeCard(CARD_TEMPLATES[4]),makeCard(CARD_TEMPLATES[5])],
-    dice:[]
-  }));
-  const allowBet=document.getElementById('lob-betrayer').checked;
-  if(allowBet&&players.length>=3) players[rand(players.length)].role='Kẻ Phản Bội';
-  players.forEach(rollDice);
-
-  const locs=LOC_DEFS.slice(0,sc.locs).map(d=>({...d,zombies:1,barricades:0,deck:buildDeck()}));
-  const cri=CRISIS_POOL[rand(CRISIS_POOL.length)];
-  G={
-    mode:m,round:1,totalRounds:m.rounds,morale:m.morale,food:4,trash:0,
-    objDone:0,objGoal:m.goal,gates:sc.gates,colonyZ:1,colonyB:1,
-    locations:locs,players,curIdx:0,selCharIdx:0,selDieIdx:-1,moveMode:false,
-    crisis:{...cri,pool:[]},exileMax:sc.exileMax,exileCount:0,gameOver:false
-  };
-  showScreen('screen-game');
-  renderBoard();
-}
-function rollDice(p){
-  const n=Math.max(1,p.chars.filter(c=>c.alive).length+1);
-  p.dice=[];for(let i=0;i<n;i++) p.dice.push({val:1+rand(6),used:false});
-}
-function getMe(){return G.players[0];}
-function isMyTurn(){return G&&!G.gameOver&&G.curIdx===0;}
-function getSelChar(){
-  const me=getMe();let c=me.chars[G.selCharIdx];
-  if(!c||!c.alive){const i=me.chars.findIndex(x=>x.alive);G.selCharIdx=i>=0?i:0;c=me.chars[G.selCharIdx];}
-  return c;
-}
-function getLocName(id){if(id==='colony')return 'Thuộc địa';const l=G.locations.find(x=>x.id===id);return l?l.name:id;}
-
-function renderBoard(){
-  if(!G)return;
-  const me=getMe(),myTurn=isMyTurn(),selChar=getSelChar();
-  const curName=(G.players[G.curIdx])?G.players[G.curIdx].name:'GIAI ĐOẠN THUỘC ĐỊA';
-  document.getElementById('hud-round').textContent=`Vòng ${G.round}/${G.totalRounds}`;
-  document.getElementById('hud-morale').textContent=`❤️ ${G.morale}/10`;
-  document.getElementById('hud-food').textContent=`🥫 ${G.food}`;
-  document.getElementById('hud-trash').textContent=`🗑️ ${G.trash}/10`;
-  document.getElementById('hud-turn').textContent=`Lượt: ${curName}`;
-  document.getElementById('hud-crisis').textContent=`🔥 Khủng hoảng (${G.crisis.pool.length})`;
-  document.getElementById('hud-mission').textContent=`🎯 Mục tiêu (${G.objDone}/${G.objGoal})`;
-
-  document.getElementById('game-players-strip').innerHTML=G.players.map((p,i)=>`
-    <div class="p-chip ${i===G.curIdx?'active':''} ${p.exiled?'exiled':''}">
-      <span class="p-dot" style="background:${p.color};"></span>
-      <b>${p.name}</b>
-      <span style="color:var(--text-dim);">👥${p.chars.filter(c=>c.alive).length} 🃏${p.hand.length}</span>
-    </div>`).join('');
-
-  // Render circular Colony + evenly spaced Outer Locations
-  const nodesEl=document.getElementById('map-nodes');
-  const svgEl=document.getElementById('board-roads');
-  const cx=50,cy=50,rx=34,ry=33;
+  // Map
+  const svgEl=document.getElementById('roads-svg'), nodesEl=document.getElementById('map-nodes');
+  const cx=50, cy=48, rx=37, ry=35;
   const colChars=[];
   G.players.forEach(p=>p.chars.forEach(c=>{if(c.alive&&c.loc==='colony')colChars.push({c,p});}));
-  const canCol=G.moveMode&&selChar&&selChar.loc!=='colony'&&!me.exiled;
-
+  const canCol=G.moveMode&&selChar&&selChar.loc!=='colony';
   let html=`<div class="map-node colony ${canCol?'move-target':''}" style="left:${cx}%;top:${cy}%;" onclick="handleMove('colony',event)">
     <div class="mn-title" style="color:var(--amber);font-size:13px;">🏰 THUỘC ĐỊA</div>
     <div class="mn-stats"><span class="tag-d">${G.gates} cổng</span><span class="tag-z">Z:${G.colonyZ}</span><span class="tag-b">R:${G.colonyB}</span></div>
-    <div class="mn-chars">${colChars.map(({c,p})=>`<span class="dot-c" style="background:${p.color};" title="${c.name}">${c.name[0]}</span>`).join('')}</div>
+    <div class="mn-chars">${colChars.map(({c,p})=>`<span class="dot-c" style="border-color:${p.color};" title="${c.name}">${imgFB(c.img,c.name[0],c.name[0])}</span>`).join('')}</div>
   </div>`;
   let roads='';
   G.locations.forEach((l,i)=>{
@@ -936,130 +534,122 @@ function renderBoard(){
     G.players.forEach(p=>p.chars.forEach(c=>{if(c.alive&&c.loc===l.id)here.push({c,p});}));
     const canGo=G.moveMode&&selChar&&selChar.loc!==l.id;
     html+=`<div class="map-node ${canGo?'move-target':''}" style="left:${x}%;top:${y}%;" onclick="handleMove('${l.id}',event)">
+      <div class="mn-loc-img">${imgFB(locImgPaths(l.id),l.icon,l.icon)}</div>
       <div class="mn-title">${l.icon} ${l.name}</div>
       <div class="mn-stats"><span class="tag-z">Z:${l.zombies}</span><span class="tag-b">R:${l.barricades}</span><span class="tag-d">${l.deck.length}</span></div>
-      <div class="mn-chars">${here.map(({c,p})=>`<span class="dot-c" style="background:${p.color};" title="${c.name}">${c.name[0]}</span>`).join('')}</div>
+      <div class="mn-chars">${here.map(({c,p})=>`<span class="dot-c" style="border-color:${p.color};" title="${c.name}">${imgFB(c.img,c.name[0],c.name[0])}</span>`).join('')}</div>
     </div>`;
   });
   svgEl.innerHTML=roads;
   nodesEl.innerHTML=html;
 
+  // Dock: Dice & Actions
+  document.getElementById('turn-txt').textContent=`Lượt: ${G.players[G.turnIdx].name}`;
+  document.getElementById('dock-dice').innerHTML=me.dice.map((d,i)=>`
+    <button type="button" class="die ${i===G.selDieIdx?'selected':''} ${d.used?'used':''}" ${d.used||!myTurn?'disabled':''} onclick="selectDie(${i},event)">${imgFB(diceImgPaths(d.val),String(d.val),String(d.val))}</button>`).join('');
+  const die=(G.selDieIdx>=0&&me.dice[G.selDieIdx]&&!me.dice[G.selDieIdx].used)?me.dice[G.selDieIdx]:null;
+  const atCol=selChar&&selChar.loc==='colony';
+  const locObj=atCol?null:G.locations.find(l=>l.id===selChar?.loc);
+  const canMove=myTurn&&selChar&&!selChar.moved;
+  const canAtk=myTurn&&die&&selChar&&(atCol?G.colonyZ>0:locObj?.zombies>0);
+  const canBar=myTurn&&die&&selChar;
+  const canSrc=myTurn&&die&&selChar&&(atCol?G.trash>0:(locObj?.deck.length>0));
+  document.getElementById('btn-move').disabled=!canMove;
+  document.getElementById('btn-move').className=`abtn ${canMove?'ready':''}`;
+  document.getElementById('btn-atk').disabled=!canAtk;
+  document.getElementById('btn-atk').className=`abtn ${canAtk?'atk':''}`;
+  document.getElementById('btn-bar').disabled=!canBar;
+  document.getElementById('btn-bar').className=`abtn ${canBar?'bar':''}`;
+  document.getElementById('btn-src').disabled=!canSrc;
+  document.getElementById('btn-src').className=`abtn ${canSrc?'src':''}`;
+  document.getElementById('btn-src').textContent=atCol?'🧹 Dọn':'🔍 Tìm';
+  document.getElementById('btn-end').disabled=!myTurn;
+
   // Dock: Chars
-  document.getElementById('dock-my-name').textContent=me.name.toUpperCase();
-  document.getElementById('dock-my-role').textContent=me.role==='Kẻ Phản Bội'?'🗡️ Kẻ Phản Bội':'🛡️ Phe Dân';
   document.getElementById('dock-chars').innerHTML=me.chars.map((c,i)=>`
     <div class="char-card ${i===G.selCharIdx?'selected':''} ${!c.alive?'dead':''}" onclick="selectChar(${i},event)">
-      <div class="char-av">${imgFB(c.img,c.name[0],`<span>${c.name[0]}</span>`)}</div>
-      <div class="char-info">
-        <div class="char-name">${c.name} <span style="color:var(--amber);">(${c.influence})</span></div>
-        <div class="char-meta">⚔️${c.atk}+ • 🔍${c.src}+ • 📍${getLocName(c.loc)}</div>
-        <div class="char-skill"><b>Kỹ năng:</b> ${c.skill}</div>
-        ${c.weapon?`<span class="wpn-badge" onclick="zoomEquipped(${i},event)">🗡️ ${c.weapon.name} (xem)</span>`:''}
+      <div class="char-av">${imgFB(c.img,c.name[0],c.name[0])}</div>
+      <div class="char-meta">
+        <div class="char-name">${c.name} ${c.wounds?`<span style="color:var(--danger);">🩸${c.wounds}/3</span>`:''}</div>
+        <div class="char-sub">📍 ${getLocName(c.loc)} • ⚔${c.atk}+ 🔍${c.src}+</div>
+        <div class="char-skill">${c.skill}${c.weapon?` • 🗡️ <span style="color:var(--amber);text-decoration:underline;" onclick="zoomEquipped(${i},event)">${c.weapon.name}</span>`:''}</div>
       </div>
     </div>`).join('');
-
-  // Dock: Dice & Actions
-  document.getElementById('dock-dice').innerHTML=me.dice.map((d,i)=>`
-    <button type="button" class="die ${i===G.selDieIdx?'selected':''} ${d.used?'used':''}" ${d.used||!myTurn?'disabled':''} onclick="selectDie(${i},event)">${d.val}</button>`).join('');
-  const die=(G.selDieIdx>=0&&me.dice[G.selDieIdx]&&!me.dice[G.selDieIdx].used)?me.dice[G.selDieIdx]:null;
-  document.getElementById('dock-die-hint').textContent=die?`Chọn [${die.val}]`:'Chọn xúc xắc';
-
-  const atCol=selChar&&selChar.loc==='colony';
-  const bm=document.getElementById('btn-move'),ba=document.getElementById('btn-atk'),bs=document.getElementById('btn-src'),bb=document.getElementById('btn-bar'),bc=document.getElementById('btn-clean');
-  const canMove=myTurn&&selChar&&!selChar.moved;
-  const hasZ=selChar&&(atCol?G.colonyZ>0:G.locations.find(l=>l.id===selChar.loc)?.zombies>0);
-  const canAtk=myTurn&&die&&selChar&&hasZ&&(die.val>=selChar.atk||selChar.weapon);
-  const canSrc=myTurn&&die&&selChar&&!atCol&&(G.locations.find(l=>l.id===selChar.loc)?.deck.length>0);
-  const canBar=myTurn&&die&&selChar;
-  const canClean=myTurn&&die&&atCol&&G.trash>0;
-
-  bm.disabled=!canMove;bm.className=`act-btn move ${canMove?'ready':''} ${G.moveMode?'active-mode':''}`;
-  ba.disabled=!canAtk;ba.className=`act-btn atk ${canAtk?'ready':''}`;
-  bs.disabled=!canSrc;bs.className=`act-btn ${canSrc?'ready':''}`;
-  bb.disabled=!canBar;bb.className=`act-btn ${canBar?'ready':''}`;
-  bc.disabled=!canClean;bc.className=`act-btn ${canClean?'ready':''}`;
-  document.getElementById('btn-end-turn').disabled=!myTurn;
 
   // Dock: Hand
   document.getElementById('hand-count').textContent=me.hand.length;
   document.getElementById('dock-hand').innerHTML=me.hand.map(c=>`
     <div class="card-item">
-      <div class="card-art" onclick="zoomCard('${c.uid}',event)">${c.icon}</div>
+      <div class="card-art" onclick="zoomCard('${c.uid}',event)">${imgFB(cardImgPaths(c.key),c.icon,c.icon)}</div>
       <div class="card-name">${c.name}</div>
       <div class="card-btns">
         ${c.isWeapon?`<button type="button" class="cbtn wpn" onclick="openEquip('${c.uid}',event)">Gắn</button>`:`<button type="button" class="cbtn" onclick="useCard('${c.uid}',event)">Dùng</button>`}
         <button type="button" class="cbtn kh" ${!myTurn?'disabled':''} onclick="contributeCard('${c.uid}',event)">Góp</button>
       </div>
     </div>`).join('');
+  document.getElementById('log-bar').textContent=G.log;
 }
 
-// ==================== ACTIONS ====================
-function selectChar(i,ev){if(ev){ev.preventDefault();ev.stopPropagation();}G.selCharIdx=i;G.moveMode=false;renderBoard();}
-function selectDie(i,ev){if(ev){ev.preventDefault();ev.stopPropagation();}if(!isMyTurn())return;G.selDieIdx=(G.selDieIdx===i)?-1:i;renderBoard();}
-function toggleMoveMode(ev){if(ev){ev.preventDefault();ev.stopPropagation();}G.moveMode=!G.moveMode;renderBoard();}
-function handleMove(locId,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!G.moveMode)return;
-  const c=getSelChar();if(!c||c.loc===locId)return;
-  c.loc=locId;c.moved=true;G.moveMode=false;showToast(`${c.name} đi tới ${getLocName(locId)}.`);renderBoard();
-}
-function consumeDie(){const me=getMe();if(G.selDieIdx>=0&&me.dice[G.selDieIdx]){me.dice[G.selDieIdx].used=true;G.selDieIdx=-1;}}
+function selectChar(i,ev){if(ev)ev.stopPropagation();if(!getMe().chars[i]?.alive)return;G.selCharIdx=i;G.moveMode=false;render();}
+function selectDie(i,ev){if(ev)ev.stopPropagation();if(!isMyTurn())return;G.selDieIdx=G.selDieIdx===i?-1:i;render();}
+function toggleMoveMode(ev){if(ev)ev.stopPropagation();if(!isMyTurn()||getSelChar().moved)return;G.moveMode=!G.moveMode;G.log=G.moveMode?'Chọn một khu vực phát sáng xanh lá trên bản đồ để di chuyển.':'Đã hủy chế độ di chuyển.';render();}
+function handleMove(id,ev){if(ev)ev.stopPropagation();if(!G.moveMode)return;const c=getSelChar();if(!c||c.loc===id)return;c.loc=id;c.moved=true;G.moveMode=false;G.log=`${c.name} đã di chuyển tới ${getLocName(id)}.`;render();}
+function spendDie(){const me=getMe();if(G.selDieIdx>=0&&me.dice[G.selDieIdx]){me.dice[G.selDieIdx].used=true;G.selDieIdx=-1;}}
 function doAttack(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const c=getSelChar();if(!c||!isMyTurn()||G.selDieIdx<0)return;
-  if(c.loc==='colony'&&G.colonyZ>0){G.colonyZ--;G.objDone++;consumeDie();showToast(`${c.name} diệt 1 Zombie tại Thuộc địa!`);}
-  else{const l=G.locations.find(x=>x.id===c.loc);if(l&&l.zombies>0){l.zombies--;G.objDone++;consumeDie();showToast(`${c.name} diệt 1 Zombie tại ${l.name}!`);}}
-  renderBoard();
-}
-function doSearch(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const c=getSelChar(),me=getMe();if(!c||!isMyTurn()||G.selDieIdx<0)return;
-  const l=G.locations.find(x=>x.id===c.loc);if(!l||!l.deck.length)return;
-  const card=l.deck.pop();me.hand.push(card);consumeDie();showToast(`Tìm được [${card.name}]!`);renderBoard();
+  if(ev)ev.stopPropagation();const c=getSelChar();if(!isMyTurn()||!c||G.selDieIdx<0)return;
+  const dmg=1+(c.weapon?c.weapon.bonus-1:0);let k=0;
+  if(c.loc==='colony'){while(G.colonyZ>0&&k<dmg){G.colonyZ--;k++;}}
+  else{const l=G.locations.find(x=>x.id===c.loc);while(l&&l.zombies>0&&k<dmg){l.zombies--;k++;}}
+  if(k>0){G.objDone+=k;spendDie();G.log=`${c.name} tiêu diệt ${k} Zombie!`;render();}
 }
 function doBarricade(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const c=getSelChar();if(!c||!isMyTurn()||G.selDieIdx<0)return;
+  if(ev)ev.stopPropagation();const c=getSelChar();if(!isMyTurn()||!c||G.selDieIdx<0)return;
   if(c.loc==='colony')G.colonyB++;else{const l=G.locations.find(x=>x.id===c.loc);if(l)l.barricades++;}
-  consumeDie();showToast(`${c.name} đã dựng 1 rào chắn!`);renderBoard();
+  spendDie();G.log=`${c.name} dựng 1 rào chắn.`;render();
 }
-function doClean(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!isMyTurn()||G.selDieIdx<0)return;
-  G.trash=Math.max(0,G.trash-3);consumeDie();showToast('Đã dọn 3 lá rác!');renderBoard();
+function doSpecial(ev){
+  if(ev)ev.stopPropagation();const c=getSelChar(),me=getMe();if(!isMyTurn()||!c||G.selDieIdx<0)return;
+  if(c.loc==='colony'){G.trash=Math.max(0,G.trash-3);spendDie();G.log=`${c.name} dọn 3 rác.`;}
+  else{const l=G.locations.find(x=>x.id===c.loc);if(!l||!l.deck.length)return;const card=l.deck.pop();me.hand.push(card);spendDie();G.log=`${c.name} tìm thấy [${card.name}].`;}
+  render();
 }
 function useCard(uid,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const me=getMe(),i=me.hand.findIndex(x=>x.uid===uid);if(i<0)return;
-  const card=me.hand[i];
-  if(card.type==='Lương thực')G.food++;
-  else if(card.key==='outsider'){const b=CHAR_POOL[rand(CHAR_POOL.length)];me.chars.push({...b,loc:'colony',wounds:0,alive:true,moved:false,weapon:null});}
-  me.hand.splice(i,1);G.trash=Math.min(10,G.trash+1);showToast(`Đã dùng [${card.name}]!`);renderBoard();
+  if(ev)ev.stopPropagation();const me=getMe(),idx=me.hand.findIndex(x=>x.uid===uid);if(idx<0)return;
+  const card=me.hand.splice(idx,1)[0];
+  if(card.type==='Lương thực'){G.food+=card.key==='food3'?2:1;showToast(`Đã thêm lương thực!`);}
+  else if(card.type==='Thuốc'){const h=me.chars.find(c=>c.alive&&c.wounds>0);if(h)h.wounds--;showToast('Đã dùng thuốc y tế!');}
+  else if(card.key==='outsider'){me.chars.push({...G.pool[G.cur++%G.pool.length],loc:'colony',wounds:0,alive:true,moved:false,weapon:null});showToast('Cư dân mới gia nhập Thuộc địa!');}
+  else showToast(`Đã dùng ${card.name}!`);
+  G.trash=Math.min(10,G.trash+1);G.log=`${me.name} sử dụng [${card.name}].`;render();
 }
 function contributeCard(uid,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!isMyTurn()){showToast('Chỉ góp Khủng hoảng trong lượt của bạn!');return;}
-  const me=getMe(),i=me.hand.findIndex(x=>x.uid===uid);if(i<0)return;
-  const [card]=me.hand.splice(i,1);G.crisis.pool.push(card);showToast('Đã góp úp vào Khủng hoảng!');renderBoard();
+  if(ev)ev.stopPropagation();if(!isMyTurn()){showToast('Chỉ góp trong lượt của bạn!');return;}
+  const me=getMe(),idx=me.hand.findIndex(x=>x.uid===uid);if(idx<0)return;
+  const card=me.hand.splice(idx,1)[0];G.crisis.pool.push(card);
+  G.log=`${me.name} góp úp 1 lá vào Khủng hoảng.`;showToast('Đã góp úp vào Khủng hoảng!');render();
+}
+function openCrisisModal(ev){
+  if(ev)ev.stopPropagation();if(!G)return;
+  const me=getMe();
+  document.getElementById('crisis-info').innerHTML=`Cần: <b>${G.crisis.count} ${G.crisis.need}</b> • Đã góp úp: <b>${G.crisis.pool.length}</b>`;
+  document.getElementById('crisis-cards').innerHTML=me.hand.map(c=>`<button type="button" class="tbtn amber" onclick="contributeCard('${c.uid}',event);closeModal('modal-crisis',event);">${c.icon} ${c.name}</button>`).join('')||'Hết bài.';
+  document.getElementById('modal-crisis').classList.add('show');
 }
 function openEquip(uid,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  pendingEquipUid=uid;
+  if(ev)ev.stopPropagation();pendingEquipUid=uid;
   const me=getMe();
-  document.getElementById('equip-list').innerHTML=me.chars.filter(c=>c.alive).map((c,i)=>`<button type="button" class="btn" onclick="confirmEquip(${i},event)">${c.name}</button>`).join('');
+  document.getElementById('equip-list').innerHTML=me.chars.filter(c=>c.alive).map((c,i)=>`<button type="button" class="tbtn" onclick="confirmEquip(${i},event)">${c.name}</button>`).join('');
   document.getElementById('modal-equip').classList.add('show');
 }
 function confirmEquip(ci,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const me=getMe(),i=me.hand.findIndex(x=>x.uid===pendingEquipUid);if(i<0)return;
-  me.chars[ci].weapon=me.hand.splice(i,1)[0];
-  closeModal('modal-equip');showToast('Đã trang bị vũ khí!');renderBoard();
+  if(ev)ev.stopPropagation();const me=getMe(),idx=me.hand.findIndex(x=>x.uid===pendingEquipUid);if(idx<0)return;
+  me.chars[ci].weapon=me.hand.splice(idx,1)[0];closeModal('modal-equip');render();
 }
 function zoomCard(uid,ev){
   if(ev){ev.preventDefault();ev.stopPropagation();}
   const c=getMe().hand.find(x=>x.uid===uid);if(!c)return;
   document.getElementById('zoom-title').textContent=c.name;
-  document.getElementById('zoom-img').textContent=c.icon;
+  document.getElementById('zoom-img').innerHTML=imgFB(cardImgPaths(c.key),c.icon,c.icon);
   document.getElementById('zoom-desc').textContent=`${c.type} — ${c.desc}`;
   document.getElementById('modal-zoom').classList.add('show');
 }
@@ -1067,109 +657,61 @@ function zoomEquipped(ci,ev){
   if(ev){ev.preventDefault();ev.stopPropagation();}
   const c=getMe().chars[ci]?.weapon;if(!c)return;
   document.getElementById('zoom-title').textContent=c.name;
-  document.getElementById('zoom-img').textContent=c.icon;
+  document.getElementById('zoom-img').innerHTML=imgFB(cardImgPaths(c.key),c.icon,c.icon);
   document.getElementById('zoom-desc').textContent=`Đang trang bị — ${c.desc}`;
   document.getElementById('modal-zoom').classList.add('show');
 }
-
 function endTurn(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!G||G.gameOver)return;
-  G.moveMode=false;G.selDieIdx=-1;G.curIdx++;
-  while(G.curIdx<G.players.length&&G.players[G.curIdx].isBot){
-    const bot=G.players[G.curIdx];
-    if(Math.random()<0.5&&bot.hand.length)G.crisis.pool.push(bot.hand.pop());
+  if(ev)ev.stopPropagation();if(!G||G.gameOver)return;
+  G.moveMode=false;G.selDieIdx=-1;
+  // Bots play
+  for(let i=1;i<G.players.length;i++){
+    const b=G.players[i];
+    if(b.hand.length&&Math.random()<0.5)G.crisis.pool.push(b.hand.pop());
     else G.objDone=Math.min(G.objGoal,G.objDone+1);
-    G.curIdx++;
   }
-  if(G.curIdx>=G.players.length) runColonyPhase();
-  else renderBoard();
+  runSevenSteps();
 }
-function runColonyPhase(){
-  const steps=[];
-  const need=Math.max(1,Math.ceil(G.players.reduce((s,p)=>s+p.chars.filter(c=>c.alive).length,0)/2));
-  if(G.food>=need){G.food-=need;steps.push({n:1,cls:'ok',t:'Trả Lương thực',d:`Đã chi ${need} Ăn, còn ${G.food}.`});}
-  else{G.food=0;G.morale=Math.max(0,G.morale-1);steps.push({n:1,cls:'bad',t:'Trả Lương thực',d:`Thiếu ăn! -1 Tinh thần.`});}
-  if(G.trash>=10){G.morale=Math.max(0,G.morale-1);G.trash-=5;steps.push({n:2,cls:'bad',t:'Bãi rác',d:'Quá tải rác! -1 Tinh thần.'});}
-  else steps.push({n:2,cls:'ok',t:'Bãi rác',d:`Hiện có ${G.trash}/10 lá rác.`});
-  const matched=G.crisis.pool.filter(c=>c.type===G.crisis.need).length;
-  if(matched>=2){G.morale++;steps.push({n:3,cls:'ok',t:'Khủng hoảng',d:`Đúng ${matched} lá ${G.crisis.need}. VƯỢT QUA (+1 Tinh thần).`});}
-  else{G.morale=Math.max(0,G.morale-1);steps.push({n:3,cls:'bad',t:'Khủng hoảng',d:`Chỉ đúng ${matched}/2 lá ${G.crisis.need}. THẤT BẠI (-1 Tinh thần).`});}
-  G.crisis.pool=[];
-  G.colonyZ++;G.locations.forEach(l=>l.zombies++);
-  steps.push({n:4,cls:'ok',t:'Thêm Zombie',d:'Thuộc địa và các khu ngoài tăng 1 Zombie.'});
-  if(G.morale<=0||G.objDone>=G.objGoal||G.round>=G.totalRounds) G.gameOver=true;
-  steps.push({n:5,cls:G.objDone>=G.objGoal?'ok':'bad',t:'Mục tiêu chính',d:`Tiến độ ${G.objDone}/${G.objGoal}.`});
-  steps.push({n:6,cls:'ok',t:'Chuyển vòng',d:G.gameOver?'Ván chơi kết thúc!':`Chuẩn bị sang Vòng ${G.round+1}.`});
-  steps.push({n:7,cls:'ok',t:'Xoay Xúc xắc mới',d:'Reset lượt đi và gieo lại Xúc xắc.'});
-
-  document.getElementById('review-title').textContent=G.gameOver?'🏁 TỔNG KẾT VÁN CHƠI':`📋 BẢNG 7 XÉT DUYỆT — HẾT VÒNG ${G.round}`;
-  document.getElementById('review-list').innerHTML=steps.map(s=>`<div class="rev-step ${s.cls}"><div class="rev-num">${s.n}</div><div><b>${s.t}</b><div style="font-size:11.5px;color:var(--text-dim);">${s.d}</div></div></div>`).join('');
-  document.getElementById('btn-review-next').textContent=G.gameOver?'Về Sảnh chờ':'Bắt đầu vòng mới →';
+function runSevenSteps(){
+  const steps=[],pop=G.players.reduce((s,p)=>s+p.chars.filter(c=>c.alive).length,0),need=Math.max(1,Math.ceil(pop/2));
+  if(G.food>=need){G.food-=need;steps.push({n:1,cls:'ok',t:'Trả lương thực',d:`Đủ ${need} phần ăn (còn ${G.food}).`});}
+  else{G.food=0;G.morale=Math.max(0,G.morale-1);steps.push({n:1,cls:'bad',t:'Trả lương thực',d:`Thiếu ăn! -1 Tinh thần.`});}
+  if(G.trash>=10){G.morale=Math.max(0,G.morale-1);G.trash=5;steps.push({n:2,cls:'bad',t:'Rác thải',d:`Quá tải rác! -1 Tinh thần.`});}
+  else steps.push({n:2,cls:'ok',t:'Rác thải',d:`An toàn (${G.trash}/10).`});
+  const okCri=G.crisis.pool.filter(c=>c.type===G.crisis.need).length;
+  if(okCri>=G.crisis.count){G.morale++;steps.push({n:3,cls:'ok',t:'Khủng hoảng',d:`Đạt ${okCri}/${G.crisis.count} ${G.crisis.need}. +1 Tinh thần.`});}
+  else{G.morale=Math.max(0,G.morale-1);steps.push({n:3,cls:'bad',t:'Khủng hoảng',d:`Thất bại (${okCri}/${G.crisis.count}). -1 Tinh thần.`});}
+  G.crisis.pool=[];G.colonyZ++;G.locations.forEach(l=>l.zombies++);
+  steps.push({n:4,cls:'',t:'Zombie tràn tới',d:`Thuộc địa và các khu ngoài tăng 1 Zombie.`});
+  if(G.morale<=0||G.round>=G.maxRounds||G.objDone>=G.objGoal){G.gameOver=true;steps.push({n:5,cls:G.objDone>=G.objGoal?'ok':'bad',t:'Kết thúc ván',d:G.objDone>=G.objGoal?'CHIẾN THẮNG!':'Kết thúc mùa đông.'});}
+  else{const nc=CRISIS_POOL[rand(CRISIS_POOL.length)];G.crisis={...nc,pool:[]};steps.push({n:5,cls:'ok',t:'Khủng hoảng mới',d:`${nc.count} ${nc.need}`});}
+  steps.push({n:6,cls:'',t:'Chuyển vòng',d:G.gameOver?'Ván đấu đã kết thúc.':`Chuẩn bị Vòng ${G.round+1}.`});
+  steps.push({n:7,cls:'ok',t:'Xoay xúc xắc mới',d:'Làm mới lượt di chuyển & xúc xắc.'});
+  document.getElementById('rev-title').textContent=G.gameOver?'🏁 TỔNG KẾT VÁN CHƠI':`📋 TỔNG KẾT VÒNG ${G.round}`;
+  document.getElementById('rev-list').innerHTML=steps.map(s=>`<div class="rev-step ${s.cls}"><div class="rev-num">${s.n}</div><div><b>${s.t}</b><div style="font-size:11.5px;color:var(--text-dim);">${s.d}</div></div></div>`).join('');
+  document.getElementById('btn-rev-next').textContent=G.gameOver?'Chơi lại':'Sang vòng mới →';
   document.getElementById('modal-review').classList.add('show');
-  renderBoard();
+  render();
 }
 function confirmNextRound(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  closeModal('modal-review');
-  if(G.gameOver){showScreen('screen-home');return;}
-  G.round++;G.curIdx=0;G.crisis={...CRISIS_POOL[rand(CRISIS_POOL.length)],pool:[]};
-  G.players.forEach(p=>{p.chars.forEach(c=>c.moved=false);rollDice(p);});
-  renderBoard();
+  if(ev)ev.stopPropagation();closeModal('modal-review');
+  if(G.gameOver){document.getElementById('modal-lobby').classList.add('show');return;}
+  G.round++;G.players.forEach(p=>{p.chars.forEach(c=>c.moved=false);rollDice(p);});render();
 }
-
-// ==================== MODALS ====================
-function openRulesModal(ev){if(ev){ev.preventDefault();ev.stopPropagation();}document.getElementById('modal-rules').classList.add('show');}
-function openMissionModal(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}if(!G)return;
-  document.getElementById('mission-body').innerHTML=
-    `<div><b>Chế độ:</b> ${G.mode.name} (${G.totalRounds} vòng)</div>`+
-    `<div><b>Nhiệm vụ:</b> ${G.mode.mission}</div>`+
-    `<div><b>Tiến độ:</b> ${G.objDone}/${G.objGoal} Zombie</div>`+
-    `<div><b>Vai trò bí mật của bạn:</b> <span style="color:var(--amber);font-weight:800;">${getMe().role}</span></div>`;
-  document.getElementById('modal-mission').classList.add('show');
-}
-function openCrisisModal(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  if(!isMyTurn()){showToast('Chỉ góp Khủng hoảng trong lượt của bạn!');return;}
-  document.getElementById('crisis-info').innerHTML=`<b>${G.crisis.label}</b> — Cần: <b>${G.crisis.need}</b> • Đã góp úp: <b>${G.crisis.pool.length}</b>`;
-  document.getElementById('crisis-cards').innerHTML=getMe().hand.map(c=>`<button type="button" class="btn btn-amber" onclick="contributeCard('${c.uid}',event);closeModal('modal-crisis',event);">${c.icon} ${c.name}</button>`).join('')||'Hết bài.';
-  document.getElementById('modal-crisis').classList.add('show');
-}
-function openVoteModal(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  document.getElementById('vote-list').innerHTML=G.players.map((p,i)=>p.exiled?'':`<div style="display:flex;justify-content:space-between;align-items:center;background:#0a1423;padding:7px 10px;border-radius:8px;border:1px solid #2b4564;"><b>${p.name}</b><button type="button" class="btn btn-crimson" style="padding:4px 10px;font-size:11px;" onclick="voteExile(${i},event)">Bỏ phiếu</button></div>`).join('');
-  document.getElementById('modal-vote').classList.add('show');
-}
-function voteExile(i,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  const p=G.players[i];p.exiled=true;p.chars.forEach(c=>{if(c.alive&&c.loc==='colony')c.loc=G.locations[0].id;});
-  closeModal('modal-vote');showToast(`${p.name} đã bị trục xuất nhưng vẫn chơi tiếp ngoài trại!`);renderBoard();
-}
-function openDbModal(ev){if(ev){ev.preventDefault();ev.stopPropagation();}renderDb();document.getElementById('modal-db').classList.add('show');}
+function openLobbyModal(ev){if(ev)ev.stopPropagation();document.getElementById('modal-lobby').classList.add('show');}
+function openDbModal(ev){if(ev)ev.stopPropagation();renderDb();document.getElementById('modal-db').classList.add('show');}
 function renderDb(){
   const q=(document.getElementById('db-search').value||'').toLowerCase().trim();
-  const rows=CHAR_POOL.filter(c=>!q||c.name.toLowerCase().includes(q)||c.role.toLowerCase().includes(q)||c.skill.toLowerCase().includes(q));
+  const rows=CHAR_DB.filter(c=>!q||c.name.toLowerCase().includes(q)||c.role.toLowerCase().includes(q));
   document.getElementById('db-list').innerHTML=rows.map(c=>`
-    <div style="display:flex;gap:7px;align-items:flex-start;background:#0a1423;border:1px solid #2b4564;border-radius:8px;padding:6px;">
-      <div class="char-av" style="width:34px;height:34px;">${imgFB(c.img,c.name[0],`<span>${c.name[0]}</span>`)}</div>
+    <div style="display:flex;gap:10px;align-items:center;background:#0a1423;border:1px solid #2b4564;border-radius:10px;padding:7px;">
+      <div class="char-av" style="width:56px;height:56px;">${imgFB(c.img,c.name[0],`<span>${c.name[0]}</span>`)}</div>
       <div style="min-width:0;font-size:11px;">
         <b>${c.name}</b> <span style="color:var(--amber);">(IF:${c.influence})</span>
         <div style="color:var(--ice);font-size:10px;">${c.role} • ⚔${c.atk}+ 🔍${c.src}+</div>
         <div style="color:var(--text-dim);font-size:10px;">${c.skill}</div>
       </div>
     </div>`).join('');
-}
-function askExit(target,ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  exitTarget=target;
-  document.getElementById('exit-msg').textContent=target==='lobby'?'Bạn có chắc muốn rời Phòng chờ không?':'Bạn có chắc muốn thoát trận đấu hiện tại không?';
-  document.getElementById('modal-exit').classList.add('show');
-}
-function confirmExit(ev){
-  if(ev){ev.preventDefault();ev.stopPropagation();}
-  closeModal('modal-exit');
-  showScreen('screen-home');
 }
 </script>
 </body>
